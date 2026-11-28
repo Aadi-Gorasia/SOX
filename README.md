@@ -1,3 +1,7 @@
+# Current deployment requirements
+
+See [deployment](docs/DEPLOYMENT.md) and [readiness](docs/READINESS.md). MongoDB transactions are now mandatory; frontend tooling is Vite/Vitest. These documents supersede older setup notes below.
+
 # SOX
 
 **Nine boards. One game.**

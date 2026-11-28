@@ -57,6 +57,7 @@ const AnnotationSchema = new mongoose.Schema({
 }, { _id: false });
 
 const GameSchema = new mongoose.Schema({
+  liveMatchId: { type: String },
   // ── Existing fields (keep exactly as-is) ────────────────────────────────────
   rated: { type: Boolean, default: true },
   gameType: { type: String, enum: ['multiplayer', 'computer'], default: 'multiplayer' },
@@ -92,5 +93,6 @@ const GameSchema = new mongoose.Schema({
 
 }, { timestamps: true });
 
+GameSchema.index({ liveMatchId: 1 }, { unique: true, sparse: true });
 GameSchema.index({ botOwner: 1 }, { unique: true, partialFilterExpression: { gameType: 'computer', status: 'ONGOING' } });
 module.exports = mongoose.model('Game', GameSchema);

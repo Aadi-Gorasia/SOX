@@ -1,6 +1,7 @@
 // client/src/components/GameEndModal.js
 
 import React from 'react';
+import useModalFocus from './useModalFocus';
 import { useNavigate } from 'react-router-dom';
 import './GameEndModal.css';
 
@@ -14,6 +15,7 @@ const GameEndModal = ({
 
   // HOOKS MUST ALWAYS BE AT THE TOP
   const navigate = useNavigate();
+  const dialogRef = useModalFocus(Boolean(result), onClose);
 
   // EARLY RETURN AFTER HOOKS
   if (!result) return null;
@@ -85,7 +87,7 @@ const GameEndModal = ({
   };
 
   return (
-    <div className="end-modal-backdrop" role="dialog" aria-modal="true" aria-label="Game result">
+    <div ref={dialogRef} tabIndex={-1} className="end-modal-backdrop" role="dialog" aria-modal="true" aria-label="Game result">
       <div className={`end-report-frame ${statusTheme}`}>
 
         {/* BACKGROUND GRID */}

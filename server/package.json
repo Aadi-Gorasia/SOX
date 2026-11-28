@@ -5,7 +5,9 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "test": "node --test engine/*.test.js services/*.test.js classes/*.test.js"
+    "test": "node --test engine/*.test.js services/*.test.js classes/*.test.js",
+    "test:integration": "node --test integration/*.test.js",
+    "test:soak": "node scripts/soak.js"
   },
   "keywords": [],
   "author": "",
@@ -21,6 +23,7 @@
     "socket.io": "^4.7.5"
   },
   "devDependencies": {
+    "mongodb-memory-server": "^10.4.3",
     "socket.io-client": "^4.8.4"
   }
 }

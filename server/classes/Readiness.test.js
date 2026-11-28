@@ -18,6 +18,23 @@ function players(t) {
   t.mock.method(User, 'findById', id => ({select: async () => ({_id:String(id),id:String(id),username:String(id),elo:1200})}));
   return ['x','o'].map(userId => ({id:'socket-'+userId,userId,join(){},emit(){}}));
 }
+
+test('new tournament games read player ratings from the settlement transaction', async t => {
+  const h = harness(), session = {id: 'transaction'};
+  const seen = [];
+  t.mock.method(User, 'findById', id => ({select: () => ({
+    session: async actual => {
+      assert.equal(actual, session);
+      seen.push(id);
+      return {_id: id, username: id, elo: id === 'x' ? 1216 : 1184};
+    }
+  })}));
+  h.manager.session = session;
+  const sockets = ['x', 'o'].map(userId => ({id: 'socket-' + userId, userId, join() {}, emit() {}}));
+  const game = await h.manager.createGame(sockets, '5+0', 'X', 'O');
+  assert.deepEqual(seen, ['x', 'o']);
+  assert.deepEqual(game.playerDetails.map(p => p.elo), [1216, 1184]);
+});
 test('clock charges time between ticks and rejects moves after flag fall', async t => {
   const h=harness(), sockets=players(t);
   const game=await h.manager.createGame(sockets,'1+2','X','O');

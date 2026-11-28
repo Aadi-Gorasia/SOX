@@ -1,3 +1,4 @@
+import {safeReturnPath} from '../utils/safeReturnPath';
 import React, { useContext, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
@@ -19,9 +20,9 @@ export default function OAuthCallbackPage() {
         landingPage = 'dashboard';
       }
       const destinations = { dashboard: '/dashboard', play: '/play', history: '/games/history' };
-      const returnTo = sessionStorage.getItem('sox-auth-return');
+      const returnTo = safeReturnPath(sessionStorage.getItem('sox-auth-return'));
       sessionStorage.removeItem('sox-auth-return');
-      if (returnTo?.startsWith('/') && !returnTo.startsWith('//') && !returnTo.includes('\\')) { navigate(returnTo, { replace: true }); return; }
+      if (returnTo) { navigate(returnTo, { replace: true }); return; }
       navigate(destinations[landingPage] || '/dashboard', { replace: true });
       return;
     }

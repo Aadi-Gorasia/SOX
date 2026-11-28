@@ -2,6 +2,28 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const TournamentManager = require('./TournamentManager');
 
+test('a tournament reserves its entrants between rounds and releases them on completion', () => {
+  const manager = new TournamentManager({}, {pendingUserGames: new Set(), getActiveGameId: () => null});
+  const bracket = {status: 'ACTIVE', players: [{id: 'finalist'}]};
+  manager.tournaments.set('tournament', bracket);
+  assert.throws(() => manager.assertAvailable('finalist'), /active tournament/);
+  assert.throws(() => manager.joinQueue({userId: 'finalist'}, {id: 'finalist'}), /active tournament/);
+  assert.doesNotThrow(() => manager.assertAvailable('other'));
+  bracket.status = 'COMPLETED';
+  assert.doesNotThrow(() => manager.assertAvailable('finalist'));
+});
+
+test('entering a tournament cancels ordinary matchmaking', () => {
+  const cancelled = [];
+  const manager = new TournamentManager({}, {
+    pendingUserGames: new Set(), getActiveGameId: () => null,
+    cancelMatchmaking: socket => cancelled.push(socket.userId)
+  });
+  manager.joinQueue({id: 'socket', userId: 'player', emit() {}}, {id: 'player'});
+  assert.deepEqual(cancelled, ['player']);
+  assert.equal(manager.queue.length, 1);
+});
+
 test('a completed tournament match advances its winner through the bracket', async () => {
   const users = new Map();
   const games = [];
@@ -67,4 +89,44 @@ test('players with an active game cannot enter the tournament queue', () => {
     id: 'user',
     username: 'Player'
   }), /Finish your active game/);
+});
+
+test('offline queued entrants wait while four connected entrants can start', async () => {
+  const games = [];
+  const manager = new TournamentManager({to: () => ({emit() {}})}, {
+    pendingUserGames: new Set(), getActiveGameId: () => null,
+    async createTournamentGame(a, b) {
+      const game = {id: `game-${games.length}`, playerDetails: [{id: a}, {id: b}]};
+      games.push(game);
+      return game;
+    }
+  });
+  const entrant = (id, disconnected) => ({
+    socket: {id, userId: id, disconnected, emit() {}, join() {}}, user: {id}
+  });
+  manager.queue = [entrant('offline', true), ...['a', 'b', 'c'].map(id => entrant(id, false))];
+  await manager.startTournament();
+  assert.equal(manager.tournaments.size, 0);
+  manager.queue.push(entrant('d', false));
+  await manager.startTournament();
+  assert.equal(manager.tournaments.size, 1);
+  assert.deepEqual([...manager.tournaments.values()][0].players.map(p => p.id), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(manager.queue.map(p => p.user.id), ['offline']);
+  assert.equal(games.length, 2);
+});
+
+test('a full server preserves the tournament queue and resumes when capacity frees', async () => {
+  const games = new Map([['occupied', {id: 'occupied', gameWinner: null}]]);
+  const gm = {games, maxLiveGames: 2, pendingUserGames: new Set(), getActiveGameId: () => null,
+    async createTournamentGame(a, b) { return {id: `${a}-${b}`}; }
+  };
+  const manager = new TournamentManager({to: () => ({emit() {}})}, gm);
+  manager.queue = ['a', 'b', 'c', 'd'].map(id => ({user: {id}, socket: {id, emit() {}, join() {}}}));
+  await manager.startTournament();
+  assert.equal(manager.queue.length, 4);
+  assert.equal(manager.tournaments.size, 0);
+  games.get('occupied').gameWinner = 'X';
+  await manager.startTournament();
+  assert.equal(manager.queue.length, 0);
+  assert.equal(manager.tournaments.size, 1);
 });

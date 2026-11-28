@@ -1,0 +1,18 @@
+const {fork}=require('node:child_process');
+const path=require('node:path');
+const jwt=require('jsonwebtoken');
+const {io}=require('socket.io-client');
+const secret='isolated-test-secret-never-production';
+function receive(socket,event,predicate=()=>true){return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{socket.off(event,handler);reject(Error('Timed out: '+event));},20000);const handler=data=>{if(predicate(data)){clearTimeout(timer);socket.off(event,handler);resolve(data);}};socket.on(event,handler);});}
+function ack(s,event,data){return new Promise((resolve,reject)=>s.timeout(20000).emit(event,data,(err,value)=>err?reject(err):value?.error?reject(Error(value.error)):resolve(value)));}
+async function backend(uri){
+ const child=fork(path.join(__dirname,'../index.js'),[],{cwd:path.join(__dirname,'..'),env:{...process.env,MONGO_URI:uri,JWT_SECRET:secret,PORT:'0',NODE_ENV:'test'},silent:true});
+ let errors='';child.stderr.on('data',d=>{errors+=d});child.stdout.resume();
+ let url;
+ try { url=await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Server start timeout '+errors)),60000);child.on('message',m=>{if(m.type==='ready'){clearTimeout(timer);resolve('http://127.0.0.1:'+m.port)}});child.once('exit',code=>{clearTimeout(timer);reject(Error('Server exited '+code+' '+errors));});});
+ } catch(error) { child.kill('SIGKILL');throw error; }
+ return {child,url,stop:async()=>{if(child.exitCode!==null||child.signalCode)return;const stopped=new Promise(r=>child.once('exit',r));child.kill('SIGKILL');await stopped;}};
+}
+async function socket(url,user){const s=io(url,{auth:{token:jwt.sign({user:{id:String(user._id)}},secret)},transports:['websocket'],reconnection:false});try{await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Socket connection timeout')),30000);s.once('connect',()=>{clearTimeout(timer);resolve();});s.once('connect_error',error=>{clearTimeout(timer);reject(error);});});return s;}catch(error){s.close();throw error;}}
+
+module.exports={backend,socket,receive,ack};

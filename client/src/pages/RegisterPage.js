@@ -1,3 +1,4 @@
+import {safeReturnPath} from '../utils/safeReturnPath';
 import React, { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import axios from 'axios';
@@ -28,8 +29,8 @@ const RegisterPage = () => {
   };
 
   const handleSocialAuth = (provider) => {
-    const returnTo = location.state?.from;
-    if (typeof returnTo === 'string' && returnTo.startsWith('/') && !returnTo.startsWith('//') && !returnTo.includes('\\')) sessionStorage.setItem('sox-auth-return', returnTo);
+    const returnTo = safeReturnPath(location.state?.from);
+    if (returnTo) sessionStorage.setItem('sox-auth-return', returnTo);
     window.location.href = `${API_BASE}/api/auth/${provider}`;
   };
 

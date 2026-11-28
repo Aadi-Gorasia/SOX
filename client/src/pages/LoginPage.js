@@ -1,3 +1,4 @@
+import {safeReturnPath} from '../utils/safeReturnPath';
 import React, { useState, useContext, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
@@ -27,8 +28,8 @@ const LoginPage = () => {
   };
 
   const handleSocialAuth = (provider) => {
-    const returnTo = location.state?.from;
-    if (typeof returnTo === 'string' && returnTo.startsWith('/') && !returnTo.startsWith('//') && !returnTo.includes('\\')) sessionStorage.setItem('sox-auth-return', returnTo);
+    const returnTo = safeReturnPath(location.state?.from);
+    if (returnTo) sessionStorage.setItem('sox-auth-return', returnTo);
     window.location.href = `${API_BASE}/api/auth/${provider}`;
   };
 
@@ -43,8 +44,8 @@ const LoginPage = () => {
       }
     }
     const destinations = { dashboard: '/dashboard', play: '/play', history: '/games/history' };
-    const returnTo = location.state?.from;
-    if (typeof returnTo === 'string' && returnTo.startsWith('/') && !returnTo.startsWith('//') && !returnTo.includes('\\')) {
+    const returnTo = safeReturnPath(location.state?.from);
+    if (returnTo) {
       navigate(returnTo, { replace: true }); return;
     }
     navigate(destinations[landingPage] || '/dashboard', { replace: true });
@@ -53,9 +54,9 @@ const LoginPage = () => {
   return (
     <div className="auth-root">
       <InteractiveBG />
-      
+
       <div className="auth-wrap">
-        
+
 
         <header className="auth-header">
           <h1 className="auth-title">Welcome back</h1>
@@ -66,19 +67,19 @@ const LoginPage = () => {
           {error && <p className="auth-error" role="alert">{error}</p>}
           <div className="auth-input-group">
             <label htmlFor="auth-email">Email Address</label>
-            <input 
+            <input
               type="email" name="email" id="auth-email" autoComplete="email" placeholder="name@example.com"
-              onChange={(e) => setFormData({...formData, email: e.target.value})} required 
+              onChange={(e) => setFormData({...formData, email: e.target.value})} required
             />
           </div>
           <div className="auth-input-group">
             <label htmlFor="auth-password">Password</label>
-            <input 
+            <input
               type="password" name="password" id="auth-password" autoComplete="current-password" placeholder="••••••••"
-              onChange={(e) => setFormData({...formData, password: e.target.value})} required 
+              onChange={(e) => setFormData({...formData, password: e.target.value})} required
             />
           </div>
-          
+
           <button type="submit" disabled={busy} className="auth-btn-primary">{busy ? 'Please wait…' : 'Sign in'}</button>
         </form>
 
@@ -92,7 +93,7 @@ const LoginPage = () => {
         </div>
 
         <footer className="auth-footer">
-          Don't have an account? 
+          Don't have an account?
           <Link to="/register" state={location.state}>Create one</Link>
         </footer>
       </div>

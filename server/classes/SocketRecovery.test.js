@@ -20,7 +20,7 @@ test('real Socket.IO clients reconnect, rejoin and continue a private game',asyn
   socket.on('makeMove',data=>manager.makeMove(socket,data));
   socket.on('disconnect',()=>manager.handleDisconnect(socket));
  });
- await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
  const url=`http://127.0.0.1:${server.address().port}`;
  const x=client(url,{auth:{userId:'x'},transports:['websocket'],reconnectionDelay:10});
  const o=client(url,{auth:{userId:'o'},transports:['websocket'],reconnectionDelay:10});

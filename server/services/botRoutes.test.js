@@ -9,7 +9,7 @@ test('computer endpoints validate moves, ownership, stale requests and saved res
  Game.findOne=async q=>stored&&(!q._id||q._id===id)&&q.botOwner===stored.botOwner&&(!q.status||q.status===stored.status)?structuredClone(stored):null;
  Game.create=async doc=>(stored={...structuredClone(doc),_id:id});
  Game.findOneAndUpdate=async(q,update)=>{if(!stored||q.botOwner!==stored.botOwner||q.status!==stored.status||(q.moves&&q.moves.$size!==stored.moves.length))return null;stored={...stored,...update.$set};return structuredClone(stored)};
- const app=express();app.use(express.json());app.use('/api/bots',router);const server=http.createServer(app);await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const app=express();app.use(express.json());app.use('/api/bots',router);const server=http.createServer(app);await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
  t.after(async()=>{Object.assign(Game,original);if(secret===undefined)delete process.env.JWT_SECRET;else process.env.JWT_SECRET=secret;await new Promise(resolve=>server.close(resolve))});
  const call=(path,body,user=owner)=>fetch(`http://127.0.0.1:${server.address().port}/api/bots${path}`,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(user?{'x-auth-token':jwt.sign({user:{id:user}},process.env.JWT_SECRET)}:{})},body:body?JSON.stringify(body):undefined});
  assert.equal((await call('/catalog',null,null)).status,401);

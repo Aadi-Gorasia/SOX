@@ -19,12 +19,14 @@ class TournamentManager {
     if (!socket?.userId || !user?.id) {
       throw new Error('Authenticated player is required to join a tournament');
     }
+    this.assertAvailable(socket.userId);
     if (this.gameManager.getActiveGameId(socket.userId) ||
         this.gameManager.pendingUserGames.has(String(socket.userId))) {
       throw new Error('Finish your active game before joining a tournament');
     }
 
     this.leaveQueue(socket);
+    this.gameManager.cancelMatchmaking?.(socket);
     this.queue = this.queue.filter(player =>
       String(player.user.id) !== String(user.id)
     );
@@ -38,10 +40,16 @@ class TournamentManager {
 
     this.broadcastQueueUpdate();
     if (this.queue.length >= this.TOURNAMENT_SIZE) {
-      this.startTournament().catch(error => {
-        console.error('[Tournament] Failed to start tournament:', error);
-      });
+      return this.startTournament();
     }
+  }
+
+  assertAvailable(userId) {
+    const active = [...this.tournaments.values()].some(tournament =>
+      tournament.status === 'ACTIVE' &&
+      tournament.players.some(player => playerId(player) === String(userId))
+    );
+    if (active) throw new Error('Finish your active tournament before starting another game');
   }
 
   leaveQueue(socket) {
@@ -56,16 +64,23 @@ class TournamentManager {
 
   broadcastQueueUpdate() {
     const update = {
-      current: this.queue.length,
+      current: this.queue.filter(player => !player.socket.disconnected).length,
       required: this.TOURNAMENT_SIZE
     };
     this.queue.forEach(player => player.socket.emit('tournamentQueueUpdate', update));
   }
 
   async startTournament() {
-    if (this.queue.length < this.TOURNAMENT_SIZE) return;
+    const eligible = this.queue.filter(player => !player.socket.disconnected);
+    if (eligible.length < this.TOURNAMENT_SIZE) return;
 
-    const players = this.queue.splice(0, this.TOURNAMENT_SIZE);
+    // Wait for capacity without rejecting reconnections or consuming the queue.
+    if (this.gameManager.session && [...this.tournaments.values()].filter(t => t.status === 'ACTIVE').length >= 100) return;
+    const liveGames = [...(this.gameManager.games?.values() || [])].filter(game => !game.gameWinner).length;
+    if (liveGames + this.TOURNAMENT_SIZE / 2 > (this.gameManager.maxLiveGames ?? Infinity)) return;
+    const players = eligible.slice(0, this.TOURNAMENT_SIZE);
+    const selected = new Set(players);
+    this.queue = this.queue.filter(player => !selected.has(player));
     const tournamentId = uuidv4();
     const bracket = {
       id: tournamentId,
@@ -98,6 +113,10 @@ class TournamentManager {
     for (const match of round) {
       if (!match.p1 || !match.p2 || match.gameId) continue;
 
+      if (this.gameManager.session) {
+        const online = [...this.io.sockets.sockets.values()];
+        if (![match.p1, match.p2].every(p => online.some(s => String(s.userId) === playerId(p) && !s.disconnected))) continue;
+      }
       try {
         const game = await this.gameManager.createTournamentGame(
           playerId(match.p1),
@@ -108,6 +127,7 @@ class TournamentManager {
         game.tournamentMatchId = match.id;
         match.gameId = game.id;
       } catch (error) {
+        if (this.gameManager.session) throw error;
         console.error(
           `[Tournament ${tournamentId}] Failed to create ${match.id}:`,
           error

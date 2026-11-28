@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken');
 const router = express.Router();
 const authMiddleware = require('../middleware/auth');
 const User = require('../models/User');
+const OAuthAttempt = require('../models/OAuthAttempt');
 
 const PROVIDERS = {
   google: {
@@ -41,13 +42,26 @@ function redirectWithError(res, message) {
   res.redirect(`${clientUrl()}/login?oauth_error=${encodeURIComponent(message)}`);
 }
 
-function signedState(provider) {
-  return jwt.sign({ provider }, process.env.JWT_SECRET, { expiresIn: '10m' });
+const hash = value => crypto.createHash('sha256').update(value).digest('hex');
+const cookieName = provider => `sox_oauth_${provider}`;
+const cookieOptions = (req, provider) => ({httpOnly:true, secure:req.secure || process.env.NODE_ENV === 'production',
+  sameSite:'lax', path:`/api/auth/${provider}/callback`, maxAge:600000});
+async function signedState(req, res, provider) {
+  const nonce=crypto.randomBytes(32).toString('hex'), jti=crypto.randomUUID();
+  await OAuthAttempt.create({_id:jti,provider,binding:hash(nonce),expiresAt:new Date(Date.now()+600000)});
+  res.cookie(cookieName(provider),nonce,cookieOptions(req,provider));
+  return jwt.sign({provider,jti},process.env.JWT_SECRET,{expiresIn:'10m',audience:'sox-oauth'});
 }
-
-function verifyState(state, provider) {
-  const payload = jwt.verify(state, process.env.JWT_SECRET);
-  if (payload.provider !== provider) throw new Error('Invalid sign-in state');
+async function verifyState(req, res, state, provider) {
+  const cookie=(req.headers.cookie||'').split(';').map(v=>v.trim()).find(v=>v.startsWith(cookieName(provider)+'='));
+  const nonce=cookie?.slice(cookieName(provider).length+1);
+  const {maxAge, ...clearOptions}=cookieOptions(req,provider);
+  res.clearCookie(cookieName(provider),clearOptions);
+  if(typeof state!=='string'||!nonce||!/^[a-f0-9]{64}$/.test(nonce))throw Error('Invalid sign-in state');
+  const payload=jwt.verify(state,process.env.JWT_SECRET,{audience:'sox-oauth'});
+  if(payload.provider!==provider||typeof payload.jti!=='string')throw Error('Invalid sign-in state');
+  const attempt=await OAuthAttempt.findOneAndDelete({_id:payload.jti,provider,binding:hash(nonce),expiresAt:{$gt:new Date()}});
+  if(!attempt)throw Error('Sign-in expired or already used. Please try again.');
 }
 
 async function requestJson(url, options) {
@@ -81,9 +95,7 @@ async function findOrCreateOAuthUser({ provider, providerId, email, name }) {
 
   user = await User.findOne({ email: normalizedEmail });
   if (user) {
-    user.oauthProviders.push({ provider, providerId });
-    await user.save();
-    return user;
+    throw new Error('An account already uses this email. Sign in using its existing method.');
   }
 
   user = new User({
@@ -111,7 +123,8 @@ router.get('/', authMiddleware, async (req, res) => {
   }
 });
 
-router.get('/:provider', (req, res) => {
+router.get('/:provider', async (req, res) => {
+  try {
   const { provider } = req.params;
   const definition = PROVIDERS[provider];
   if (!definition) return redirectWithError(res, 'Unsupported social provider');
@@ -122,9 +135,10 @@ router.get('/:provider', (req, res) => {
     redirect_uri: callbackUrl(req, provider),
     response_type: 'code',
     scope: definition.scopes,
-    state: signedState(provider)
+    state: await signedState(req, res, provider)
   });
   res.redirect(`${definition.authorizeUrl}?${params}`);
+  } catch (error) { redirectWithError(res, 'Unable to start sign-in. Please try again.'); }
 });
 
 async function oauthCallback(req, res) {
@@ -132,8 +146,8 @@ async function oauthCallback(req, res) {
   const { code, state, error } = req.query;
   try {
     if (!PROVIDERS[provider]) throw new Error('Unsupported social provider');
+    await verifyState(req, res, state, provider);
     if (error) throw new Error(error);
-    verifyState(state, provider);
     if (!code) throw new Error('No authorization code was returned');
 
     const body = new URLSearchParams({

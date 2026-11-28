@@ -8,13 +8,18 @@ const cors = require('cors');
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 
-const GameManager = require('./classes/GameManager');
-const TournamentManager = require('./classes/TournamentManager');
+const { LiveCoordinator } = require('./classes/LiveCoordinator');
 
 const app = express();
 const server = http.createServer(app);
 
 const PORT = process.env.PORT || 5001;
+
+if (process.send) {
+  const {monitorEventLoopDelay}=require('node:perf_hooks');
+  const delay=monitorEventLoopDelay({resolution:20});delay.enable();
+  const metrics=setInterval(()=>{process.send?.({type:'metrics',cpu:process.cpuUsage(),memory:process.memoryUsage(),eventLoopP99Ms:delay.percentile(99)/1e6});delay.reset();},1000);metrics.unref();
+}
 
 // ─── CONFIGURATION ────────────────────────────────────────────────────────────
 
@@ -65,7 +70,7 @@ app.get('/health', (req, res) => {
 });
 
 app.get('/ready', (req, res) => {
-  if (mongoose.connection.readyState !== 1) {
+  if (mongoose.connection.readyState !== 1 || !live.healthy) {
     return res.status(503).json({
       status: 'not_ready',
       database: 'disconnected'
@@ -97,8 +102,7 @@ const io = new Server(server, {
   }
 });
 
-const gameManager = new GameManager(io);
-const tournamentManager = new TournamentManager(io, gameManager);
+const live = new LiveCoordinator(io);
 
 // Authenticate socket connections.
 io.use((socket, next) => {
@@ -124,224 +128,26 @@ io.use((socket, next) => {
 
 // ─── REALTIME GAME EVENTS ─────────────────────────────────────────────────────
 
-io.on('connection', (socket) => {
-  console.log(
-    `[Socket] Connected: user=${socket.userId}, socket=${socket.id}`
-  );
-
-  socket.on('ping_latency', () => {
-    socket.emit('pong_latency');
-  });
-
-  socket.on('findGame', (payload = {}) => {
-    const timeControl = payload?.timeControl;
-    const preferredSymbol = payload?.preferredSymbol;
-    console.log(
-      `[Matchmaking] Request: user=${socket.userId}, socket=${socket.id}, timeControl=${timeControl}, symbol=${preferredSymbol}`
-    );
-
-    Promise.resolve()
-      .then(() => gameManager.findMatch(
-        socket,
-        timeControl,
-        preferredSymbol
-      ))
-      .then(game => {
-        console.log(
-          `[Matchmaking] ${game ? 'Paired' : 'No game returned'}: user=${socket.userId}, socket=${socket.id}, timeControl=${timeControl}${game ? `, game=${game.id}` : ''}`
-        );
-      })
-      .catch(err => {
-        console.error(
-          `[Matchmaking] Error: user=${socket.userId}, socket=${socket.id}, timeControl=${timeControl}`,
-          err
-        );
-        socket.emit('matchmakingError', {
-          message: 'Unable to start matchmaking. Please try again.'
-        });
-      });
-  });
-
-  socket.on('cancelFindGame', () => {
-    gameManager.cancelMatchmaking(socket);
-    console.log(
-      `[Matchmaking] Cancelled: user=${socket.userId}, socket=${socket.id}`
-    );
-  });
-
-  socket.on('createFriendGame', (payload = {}, acknowledge) => {
-    const timeControl = payload?.timeControl;
-    const preferredSymbol = payload?.preferredSymbol;
-    gameManager.createPrivateGame(socket, timeControl, preferredSymbol)
-      .then(game => {
-        if (typeof acknowledge === 'function') acknowledge({ gameId: game.id });
-      })
-      .catch(err => {
-        console.error('[Game] Private game creation error:', err);
-        if (typeof acknowledge === 'function') {
-          acknowledge({ error: err.message || 'Unable to create a private game.' });
-        }
-      });
-  });
-
-  socket.on('joinGame', (gameId) => {
-    gameManager.joinGame(socket, gameId)
-      .then(game => {
-        if (!game) {
-          socket.emit('gameJoinError', {
-            message: 'This game is unavailable or you are not a participant.'
-          });
-          return;
-        }
-        console.log(`[Game ${gameId}] Joined by user=${socket.userId}, socket=${socket.id}`);
-      })
-      .catch(err => {
-        console.error('[Game] Join error:', err);
-        socket.emit('gameJoinError', {
-          message: 'Unable to join this game. Please try again.'
-        });
-      });
-  });
-
-  socket.on('requestGameState', (payload = {}) => {
-    const gameId = payload?.gameId;
-    const game = gameManager.getGame(gameId);
-    if (!game) {
-      socket.emit('gameJoinError', { message: 'Game not found.' });
-      return;
-    }
-
-    const isPlayer = game.playerDetails.some(player =>
-      player && String(player.id ?? player._id) === String(socket.userId)
-    );
-    if (!isPlayer) {
-      if (game.waitingForOpponent) return;
-      socket.emit('gameJoinError', {
-        message: 'You are not a participant in this game.'
-      });
-      return;
-    }
-
-    socket.emit('updateGame', game);
-  });
-
-  socket.on('makeMove', (data) => {
-    gameManager.makeMove(socket, data ?? {})
-      .catch(err => console.error('[Game] Move error:', err));
-  });
-
-  socket.on('resign', (payload = {}) => {
-    const gameId = payload?.gameId;
-    try {
-      const game = gameManager.getGame(gameId);
-      if (!game) return;
-
-      const pIdx = game.players.indexOf(socket.id);
-      if (pIdx === -1) return;
-
-      const winnerSymbol = pIdx === 0 ? 'O' : 'X';
-
-      Promise.resolve(gameManager.endGame(gameId, {
-        winner: winnerSymbol,
-        reason: 'resignation'
-      })).catch(err => console.error('[Game] Resignation error:', err));
-    } catch (err) {
-      console.error('[Game] Resignation error:', err);
-    }
-  });
-
-  socket.on('offerDraw', (payload = {}) => {
-    const gameId = payload?.gameId;
-    gameManager.offerDraw(gameId, socket.userId);
-  });
-
-  socket.on('acceptDraw', (payload = {}) => {
-    const gameId = payload?.gameId;
-    gameManager.acceptDraw(gameId, socket.userId)
-      .catch(err => console.error('[Game] Draw acceptance error:', err));
-  });
-
-  socket.on('declineDraw', (payload = {}) => {
-    const gameId = payload?.gameId;
-    gameManager.declineDraw(gameId, socket.userId);
-  });
-
-  socket.on('sendChatMessage', (payload = {}) => {
-    try {
-      const gameId = payload?.gameId;
-      const message = payload?.message;
-      if (typeof message !== 'string' || !message.trim()) return;
-      if (message.length > 2000) return;
-
-      const game = gameManager.getGame(gameId);
-      if (!game) return;
-
-      const userId = String(socket.userId);
-
-      const player = game.playerDetails.find(p =>
-        String(p.id ?? p._id) === userId
-      );
-
-      if (!player) return;
-
-      if (game.chat.length >= 200) game.chat.shift();
-      game.chat.push({
-        user: player.username,
-        text: message.trim()
-      });
-
-      io.to(gameId).emit('updateGame', game);
-    } catch (err) {
-      console.error('[Game] Chat error:', err);
-    }
-  });
-
-  // ─── TOURNAMENT EVENTS ────────────────────────────────────────────────────
-
-  socket.on('joinTournamentQueue', (user = {}) => {
-    try {
-      // Never trust a client-supplied user identity.
-      tournamentManager.joinQueue(socket, {
-        ...user,
-        id: socket.userId
-      });
-    } catch (err) {
-      console.error('[Tournament] Queue join error:', err);
-      socket.emit('tournamentError', {
-        message: err.message || 'Unable to join the tournament queue.'
-      });
-    }
-  });
-
-  socket.on('leaveTournamentQueue', () => {
-    tournamentManager.leaveQueue(socket);
-  });
-
-  socket.on('requestTournamentState', (tId) => {
-    const tournament = tournamentManager.getTournamentForUser(tId, socket.userId);
-
-    if (tournament) {
-      socket.join(tId);
-      socket.emit('tournamentState', tournament);
-    } else {
-      socket.emit('tournamentError', {
-        message: 'Tournament not found or you are not a participant.'
-      });
-    }
-  });
-
-  socket.on('disconnect', (reason) => {
-    try {
-      gameManager.handleDisconnect(socket);
-      tournamentManager.leaveQueue(socket);
-    } catch (err) {
-      console.error('[Socket] Disconnect cleanup error:', err);
-    }
-
-    console.log(
-      `[Socket] Disconnected: user=${socket.userId}, socket=${socket.id}, reason=${reason}`
-    );
-  });
+io.on('connection', socket => {
+  const connected = live.run(socket, 'connect');
+  connected.catch(() => socket.disconnect(true));
+  socket.on('ping_latency', () => socket.emit('pong_latency'));
+  for (const event of ['findGame','cancelFindGame','createFriendGame','joinGame',
+    'requestGameState','makeMove','resign','offerDraw','acceptDraw','declineDraw',
+    'sendChatMessage','joinTournamentQueue','leaveTournamentQueue','requestTournamentState','disconnect']) {
+    socket.on(event, async (payload, acknowledge) => {
+      try {
+        await connected;
+        const result = await live.run(socket, event, payload);
+        if (typeof acknowledge === 'function') acknowledge(result || {ok:true});
+      } catch (error) {
+        console.error(`[Live] ${event} failed:`, error.message);
+        if (typeof acknowledge === 'function') acknowledge({error:'Unable to complete this action. Please retry.'});
+        const errorEvent = event === 'findGame' ? 'matchmakingError' : event.toLowerCase().includes('tournament') ? 'tournamentError' : 'gameJoinError';
+        socket.emit(errorEvent, {message:'Unable to complete this action. Please reconnect and retry.'});
+      }
+    });
+  }
 });
 
 // ─── DATABASE AND SERVER STARTUP ──────────────────────────────────────────────
@@ -357,9 +163,11 @@ async function startServer() {
     });
 
     console.log('[Startup] MongoDB connected successfully.');
+    await live.start();
 
     server.listen(PORT, '0.0.0.0', () => {
-      console.log(`[Server] Listening on port ${PORT}`);
+      console.log(`[Server] Listening on port ${server.address().port}`);
+      process.send?.({type:'ready',port:server.address().port});
     });
 
     // Keep the optional engine service warm.
@@ -385,6 +193,7 @@ async function startServer() {
   } catch (err) {
     console.error('[Startup] Failed to start server:', err);
     process.exitCode = 1;
+    await live.close().catch(() => {});
     await mongoose.disconnect().catch(() => {});
   }
 }
@@ -404,6 +213,7 @@ mongoose.connection.on('disconnected', () => {
 async function shutdown(signal) {
   if (shuttingDown) return;
   shuttingDown = true;
+  live.closing = true;
 
   console.log(`[Shutdown] Received ${signal}; closing services...`);
 
@@ -422,6 +232,7 @@ async function shutdown(signal) {
       io.close();
     });
 
+    await live.close();
     await mongoose.disconnect();
 
     console.log('[Shutdown] Services closed.');

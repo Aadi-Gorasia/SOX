@@ -2,6 +2,7 @@ const { randomUUID: uuidv4 } = require('node:crypto');
 const { updateEloAndStats, getPotentialChanges } = require('../services/eloService');
 const { saveGameResult } = require('../services/gameService');
 const User = require('../models/User');
+const { settleGame } = require('../services/settlementService');
 
 // Helper: Win Logic
 function calculateWinner(squares) {
@@ -35,6 +36,8 @@ function parseTimeControl(timeControl) {
 class GameManager {
   constructor(io, services = {}) {
     this.io = io;
+    this.settleResult = services.settleGame || ((!services.saveGameResult && !services.updateEloAndStats) ? settleGame : null);
+    this.pendingTasks = [];
     this.now = services.now || (() => Date.now());
     this.saveResult = services.saveGameResult || saveGameResult;
     this.updateRatings = services.updateEloAndStats || updateEloAndStats;
@@ -47,6 +50,11 @@ class GameManager {
 
   getGame(gameId) { return this.games.get(gameId); }
   getActiveGameId(userId) { return this.activeUserGames.get(userId); }
+
+  loadPlayer(userId) {
+    const query = User.findById(userId).select('username elo');
+    return this.session ? query.session(this.session) : query;
+  }
 
   // --- 1. MATCHMAKING ---
   addPlayerToQueue(socket, timeControl, preferredSymbol) {
@@ -91,7 +99,7 @@ class GameManager {
       !this.getActiveGameId(player.socket.userId) &&
       !this.pendingUserGames.has(String(player.socket.userId))
     );
-    
+
     if (opponentIndex === -1) {
       this.addPlayerToQueue(socket, timeControl, preferredSymbol);
       return null;
@@ -117,8 +125,13 @@ class GameManager {
     }
   }
 
+  ensureCapacity() {
+    if ([...this.games.values()].filter(g => !g.gameWinner).length >= (this.maxLiveGames ?? Infinity)) throw Error('Live match capacity reached');
+  }
+
   // --- 2. GAME CREATION ---
   async createGame(sockets, timeControlStr, p1Pref, p2Pref) {
+    this.ensureCapacity();
     const timeControl = parseTimeControl(timeControlStr);
     if (!timeControl || !Array.isArray(sockets) || sockets.length !== 2 ||
         sockets.some(socket => !socket?.id || !socket.userId) ||
@@ -137,9 +150,10 @@ class GameManager {
     sockets.forEach(socket => this.pendingUserGames.add(String(socket.userId)));
     let users;
     try {
-      users = await Promise.all(
-        sockets.map(socket => User.findById(socket.userId).select('username elo'))
-      );
+      // Tournament advancement can read ratings written earlier in this same
+      // transaction. Keep the reads in-session and sequential.
+      users = [];
+      for (const socket of sockets) users.push(await this.loadPlayer(socket.userId));
     } catch (error) {
       sockets.forEach(socket => this.pendingUserGames.delete(String(socket.userId)));
       throw error;
@@ -177,7 +191,7 @@ class GameManager {
       lastTickTimestamp: this.now(),
       chat: [],
       moves: [],
-      engineMoves: [], 
+      engineMoves: [],
       drawOffer: null,
     };
 
@@ -188,12 +202,13 @@ class GameManager {
 
     this.io.to(gameId).emit('gameStarted', { gameId });
     this.io.to(gameId).emit('updateGame', newGame);
-    
+
     this.startGameTimer(gameId);
     return newGame;
   }
 
   async createPrivateGame(socket, timeControlStr, preferredSymbol = 'X') {
+    this.ensureCapacity();
     const timeControl = parseTimeControl(timeControlStr);
     if (!socket?.id || !socket.userId || !timeControl ||
         !['X', 'O'].includes(preferredSymbol)) {
@@ -208,7 +223,7 @@ class GameManager {
     this.pendingUserGames.add(userId);
     let user;
     try {
-      user = await User.findById(socket.userId).select('username elo');
+      user = await this.loadPlayer(socket.userId);
     } catch (error) {
       this.pendingUserGames.delete(userId);
       throw error;
@@ -273,7 +288,7 @@ class GameManager {
       this.pendingUserGames.add(String(socket.userId));
       let user;
       try {
-        user = await User.findById(socket.userId).select('username elo');
+        user = await this.loadPlayer(socket.userId);
       } catch (error) {
         delete game.joiningUserId;
         this.pendingUserGames.delete(String(socket.userId));
@@ -346,7 +361,7 @@ class GameManager {
 
     // Identify player via User ID (safe) or Socket ID (fallback)
     if (game.rated === false) { socket.emit('personalStakes', { rated: false }); return; }
-    const myId = socket.userId; 
+    const myId = socket.userId;
     const p1 = game.playerDetails[0];
     const p2 = game.playerDetails[1];
 
@@ -443,7 +458,7 @@ game.engineMoves.push({
   // --- 5. END GAME ---
   async endGame(gameId, result) {
     const game = this.games.get(gameId);
-    if (!game || game.gameWinner || game.waitingForOpponent ||
+    if (!game || game.result || game.settling || game.waitingForOpponent ||
         !game.playerDetails?.[0] || !game.playerDetails?.[1]) return;
 
     if (this.timers.has(gameId)) {
@@ -451,13 +466,22 @@ game.engineMoves.push({
       this.timers.delete(gameId);
     }
 
+    game.settling = true;
+    game.pendingResult = game.pendingResult || result;
+    result = game.pendingResult;
     game.gameWinner = result.winner;
     game.drawOffer = null;
     const p1 = game.playerDetails[0];
     const p2 = game.playerDetails[1];
-    
+
     let eloResult = null;
     try {
+      if (this.settleResult) {
+        const settled = await this.settleResult(game, result, this.session);
+        game.savedGameId = settled.savedGameId;
+        const changes = settled.ratingChanges.map(c => ({id: c.player, oldElo: c.before, newElo: c.after, change: c.change}));
+        if (changes.length === 2) eloResult = {p1: changes[0], p2: changes[1]};
+      } else {
       if (game.rated === false) { /* Private matches do not affect ranked statistics. */ }
       else if (result.winner === 'D') eloResult = await this.updateRatings(p1.id, p2.id, true);
       else {
@@ -482,7 +506,15 @@ game.engineMoves.push({
         ratingChanges
       });
       game.savedGameId = savedId ? String(savedId) : null;
-    } catch (e) { console.error(e); }
+      if (!savedId) throw Error('Result save failed');
+      }
+    } catch (error) {
+      delete game.settling;
+      throw error;
+    }
+    delete game.settling;
+    delete game.pendingResult;
+    game.finishedAt = this.now();
 
     // Prepare Payload
     let p1Final = { ...p1, newElo: p1.elo, change: 0 };
@@ -517,11 +549,7 @@ game.engineMoves.push({
       this.pendingUserGames.delete(String(player.id))
     );
     if (typeof this.onGameEnded === 'function') {
-      try {
-        await this.onGameEnded(game, result);
-      } catch (error) {
-        console.error('[Tournament] Game-end processing failed:', error);
-      }
+      await this.onGameEnded(game, result);
     }
   }
 
@@ -535,8 +563,9 @@ game.engineMoves.push({
     if (activeIdx === -1) return false;
     game.playerTimes[activeIdx] = Math.max(0, game.playerTimes[activeIdx] - delta);
     if (game.playerTimes[activeIdx] > 0) return true;
-    this.endGame(game.id, { winner: activeIdx === 0 ? 'O' : 'X', reason: 'timeout' })
-      .catch(error => console.error(`[Game ${game.id}] Timeout handling failed:`, error));
+    const task = this.endGame(game.id, { winner: activeIdx === 0 ? 'O' : 'X', reason: 'timeout' });
+    if (this.session) this.pendingTasks.push(task);
+    else task.catch(error => console.error(`[Game ${game.id}] Timeout handling failed:`, error));
     return false;
   }
 
@@ -549,7 +578,7 @@ game.engineMoves.push({
         this.timers.delete(gameId);
         return;
       }
-      
+
       if (this.settleClock(game)) this.io.to(gameId).emit('updateGame', game);
     }, 1000);
     this.timers.set(gameId, interval);
