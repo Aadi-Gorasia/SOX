@@ -21,6 +21,7 @@ export default function Navbar() {
       <nav id="primary-navigation" aria-label="Main navigation" className={`nav-links-group ${open ? 'is-open' : ''}`}>
         {isAuthenticated && user ? <>
           <NavLink to="/play">Play</NavLink>
+          <NavLink to="/membership">SOX Plus</NavLink>
           <NavLink to="/puzzles">Puzzles</NavLink>
           <NavLink to="/games/history">Games</NavLink>
           <NavLink to={`/profile/${encodeURIComponent(user.username)}`}>Profile</NavLink>
@@ -28,6 +29,7 @@ export default function Navbar() {
           <button onClick={() => { logout(); navigate('/'); }} className="nav-btn-logout">Sign out</button>
         </> : <>
           <a href="/#rules">How to play</a>
+          <NavLink to="/play/local">Play offline</NavLink>
           <NavLink to="/login">Sign in</NavLink>
           <Link to="/register" className="nav-cta-btn">Create account</Link>
         </>}

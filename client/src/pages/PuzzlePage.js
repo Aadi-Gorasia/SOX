@@ -108,6 +108,7 @@ export default function PuzzlePage() {
   const [result, setResult] = useState(null); 
   const [hoveredCell, setHoveredCell] = useState(null);
   const [optimisticSeq, setOptimisticSeq] = useState([]);
+  const [mode, setMode] = useState(gameId ? 'review' : 'rated');
 
   const loadPuzzle = useCallback(async () => {
     setStatus('loading');
@@ -153,7 +154,7 @@ export default function PuzzlePage() {
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-auth-token': token },
-        body: JSON.stringify({ answer: moveIdx, position: current.position }),
+        body: JSON.stringify({ answer: moveIdx, position: current.position, mode }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.msg || 'Unable to check this move.');
@@ -172,7 +173,7 @@ export default function PuzzlePage() {
   const { allBoards, boardWinners, activeBoard } = useMemo(() => deriveState(optimisticSeq), [optimisticSeq]);
   const puzzle = puzzles[index];
   const isX = puzzle?.position.length % 2 === 0;
-  const showRatingChange = !gameId && typeof result?.delta === 'number';
+  const showRatingChange = !gameId && mode === 'rated' && typeof result?.delta === 'number';
 
   const handleNextPuzzle = () => {
     if (!gameId) {
@@ -225,6 +226,7 @@ export default function PuzzlePage() {
           Puzzle rating <span className="font-bold">{userRating}</span>
         </div>
       </header>
+      {!gameId && <nav className="pz-mode-switch" aria-label="Puzzle mode"><button className={mode==='rated'?'active':''} onClick={()=>setMode('rated')}>Rated sprint</button><button className={mode==='practice'?'active':''} onClick={()=>setMode('practice')}>Practice</button><button className={mode==='daily'?'active':''} onClick={()=>setMode('daily')}>Daily focus</button></nav>}
 
       {/* 2. Main Content Layout */}
       <main className="pz-main-content">
@@ -271,6 +273,7 @@ export default function PuzzlePage() {
                 <span>{puzzle?.difficulty || 'Training'}</span>
                 <span>{puzzle?.theme || 'Tactical position'}</span>
               </div>
+              <p className="pz-mode-copy">{mode==='rated'?'Rating changes after every attempt.':mode==='practice'?'Take your time — use the board arrows to explore the consequence.':'One focused position to sharpen your board routing.'}</p>
               {!gameId && (
                 <p className="pz-level-note">
                   Difficulty matched to your competitive Elo of {competitiveRating}.
@@ -306,7 +309,7 @@ export default function PuzzlePage() {
                   : "The engine's top move is marked in green. Compare how it controls the next sector."}
               </p>
 
-              {showRatingChange ? (
+              {showRatingChange && mode === 'rated' ? (
                 <div className="pz-stat-row">
                   <span>Puzzle rating change</span>
                   <span className={`stat-delta ${result.delta > 0 ? 'positive' : 'negative'}`}>

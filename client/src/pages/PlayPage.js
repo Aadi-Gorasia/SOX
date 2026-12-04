@@ -139,6 +139,7 @@ const onMatchError = data => { setMatchError(data?.message || 'Connection lost. 
                 <header className="dash-header"><div><h1 className="product-title">Choose your game</h1><p className="product-subtitle">Set the clock, choose a side, and take your seat.</p></div></header>
 
                 <Link to="/play/computer" className="play-computer-entry"><span><strong>Play with a computer</strong><small>Six bots · custom difficulty · personalized game review</small></span><span>Choose your opponent →</span></Link>
+                <Link to="/play/local" className="play-computer-entry"><span><strong>Play offline with a friend</strong><small>One device · no account, socket, or internet connection required</small></span><span>Start local match →</span></Link>
                 <div className="play-body">
                     
                     {/* LEFT: MATCH SETTINGS */}

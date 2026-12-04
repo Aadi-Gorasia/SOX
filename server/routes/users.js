@@ -145,6 +145,29 @@ router.put('/preferences', auth, async (req, res) => {
   }
 });
 
+// Membership state is kept behind an authenticated endpoint so a payment provider
+// can later replace this activation step without changing the product UI.
+router.get('/membership', auth, async (req, res) => {
+  const user = await User.findById(req.user.id).select('membership reviewUsage');
+  if (!user) return res.status(404).json({ msg: 'User not found.' });
+  const today = new Date().toISOString().slice(0, 10);
+  const used = user.reviewUsage?.date === today ? user.reviewUsage.count : 0;
+  const isPlus = user.membership?.plan === 'plus' && user.membership?.status === 'active';
+  res.json({ membership: user.membership || { plan: 'free', status: 'none' }, reviewLimit: isPlus ? null : 3, reviewsUsed: used });
+});
+
+router.post('/membership/activate', auth, async (req, res) => {
+  // Development-only activation. Production membership changes must arrive from a verified payment webhook.
+  if (process.env.MEMBERSHIP_DEMO_MODE !== 'true') {
+    return res.status(501).json({ msg: 'Checkout is being connected. Membership activation is not available yet.' });
+  }
+  const user = await User.findById(req.user.id);
+  if (!user) return res.status(404).json({ msg: 'User not found.' });
+  user.membership = { plan: 'plus', status: 'active', startedAt: new Date() };
+  await user.save();
+  res.json({ membership: user.membership });
+});
+
 // --- LEADERBOARD ROUTE ---
 router.get('/leaderboard', async (req, res) => {
     try {

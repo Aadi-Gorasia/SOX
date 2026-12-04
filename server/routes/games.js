@@ -78,12 +78,13 @@ router.get('/puzzle/infinite-generate', authMiddleware, async (req, res) => {
 
 // ─── PROGRESSIVE ADAPTIVE TRAINING: SUBMIT RESPONSE ───
 router.post('/puzzle/infinite-submit', authMiddleware, async (req, res) => {
-  const { answer, position } = req.body && typeof req.body === 'object'
+  const { answer, position, mode = 'rated' } = req.body && typeof req.body === 'object'
     ? req.body
     : {};
   if (!Number.isInteger(answer) || answer < 0 || answer > 80 ||
       !Array.isArray(position) || position.length > 80 ||
-      position.some(move => !Number.isInteger(move) || move < 0 || move > 80)) {
+      position.some(move => !Number.isInteger(move) || move < 0 || move > 80) ||
+      !['rated', 'practice', 'daily'].includes(mode)) {
     return res.status(400).json({ msg: 'A position and numerical answer are required' });
   }
 
@@ -96,14 +97,14 @@ router.post('/puzzle/infinite-submit', authMiddleware, async (req, res) => {
     const oldRating = user.puzzleRating || 1200;
     const expectedScore = 1 / (1 + Math.pow(10, (competitiveRating - oldRating) / 400));
     const proposedDelta = Math.round(24 * ((isCorrect ? 1 : 0) - expectedScore));
-    user.puzzleRating = Math.max(100, oldRating + proposedDelta);
+    user.puzzleRating = mode === 'rated' ? Math.max(100, oldRating + proposedDelta) : oldRating;
     const ratingDelta = user.puzzleRating - oldRating;
-    await user.save();
+    if (mode === 'rated') await user.save();
 
     res.json({
       correct: isCorrect,
       newRating: user.puzzleRating,
-      delta: ratingDelta,
+      delta: mode === 'rated' ? ratingDelta : null,
       bestMove: result.bestMove,
       theme: result.theme
     });
@@ -208,6 +209,12 @@ router.get('/:id([0-9a-fA-F]{24})/review', authMiddleware, async (req, res) => {
       return res.status(400).json({ msg: 'Zero move indices reported' });
     }
 
+    const user = await User.findById(req.user.id).select('membership reviewUsage');
+    const isPlus = user?.membership?.plan === 'plus' && user?.membership?.status === 'active';
+    const today = new Date().toISOString().slice(0, 10);
+    const used = user?.reviewUsage?.date === today ? user.reviewUsage.count : 0;
+    if (!isPlus && used >= 3) return res.status(402).json({ code: 'REVIEW_LIMIT_REACHED', msg: 'Free accounts include 3 new game reviews per day. Upgrade to SOX Plus for unlimited reviews and deeper coach insights.' });
+
     console.log(`[Engine Review Loop Execution] Compiling analysis for game profile ID: ${game._id}`);
     const annotations   = await annotateGame(game.moves, 3500);
     const reviewSummary = buildReviewSummary(annotations);
@@ -216,6 +223,11 @@ router.get('/:id([0-9a-fA-F]{24})/review', authMiddleware, async (req, res) => {
     game.reviewSummary = reviewSummary;
     game.reviewedAt    = new Date();
     await game.save();
+
+    if (user && !isPlus) {
+      user.reviewUsage = { date: today, count: used + 1 };
+      await user.save();
+    }
 
     res.json({ annotations, reviewSummary, cached: false });
   } catch (err) {

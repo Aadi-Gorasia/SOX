@@ -17,6 +17,15 @@ const UserSchema = new mongoose.Schema({
   lastUsernameChange: { type: Date, default: null }, 
   themePreference: { type: String, default: 'dark' },
   preferences: { type: mongoose.Schema.Types.Mixed, default: {} },
-  puzzleRating: { type: Number, default: 1200 } 
+  puzzleRating: { type: Number, default: 1200 },
+  membership: {
+    plan: { type: String, enum: ['free', 'plus'], default: 'free' },
+    status: { type: String, enum: ['active', 'cancelled', 'none'], default: 'none' },
+    startedAt: { type: Date, default: null }
+  },
+  reviewUsage: {
+    date: { type: String, default: null },
+    count: { type: Number, default: 0 }
+  }
 });
 module.exports = mongoose.model('User', UserSchema);

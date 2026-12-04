@@ -9,6 +9,7 @@
   --pz-success: var(--color-success);
   --pz-error: var(--color-danger);
 }
+.pz-mode-switch{display:flex;justify-content:center;gap:6px;padding:18px 12px 0}.pz-mode-switch button{border:1px solid var(--pz-border);background:transparent;color:var(--pz-text-muted);padding:8px 12px;border-radius:3px;font:11px var(--font-mono);text-transform:uppercase;letter-spacing:.05em}.pz-mode-switch button.active{border-color:var(--pz-primary);color:var(--pz-text);background:color-mix(in srgb,var(--pz-primary) 12%,transparent)}.pz-mode-copy{font-size:13px;line-height:1.5;color:var(--pz-text-muted);margin:-4px 0 16px}
 
 .pz-clean-layout {
   background-color: var(--pz-bg);

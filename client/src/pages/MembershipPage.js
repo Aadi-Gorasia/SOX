@@ -1,0 +1,12 @@
+import React, { useContext, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AuthContext } from '../context/AuthContext';
+import './MembershipPage.css';
+const API = process.env.REACT_APP_API_URL || '';
+export default function MembershipPage() {
+ const { token, isAuthenticated } = useContext(AuthContext); const [data,setData]=useState(null); const [busy,setBusy]=useState(false); const [message,setMessage]=useState('');
+ useEffect(()=>{if(!token)return;fetch(`${API}/api/users/membership`,{headers:{'x-auth-token':token}}).then(r=>r.json()).then(setData).catch(()=>setMessage('Could not load membership details.'));},[token]);
+ const activate=async()=>{setBusy(true);setMessage('');try{const r=await fetch(`${API}/api/users/membership/activate`,{method:'POST',headers:{'x-auth-token':token}});const d=await r.json();if(!r.ok)throw new Error(d.msg);setData(current=>({...current,membership:d.membership,reviewLimit:null}));setMessage('SOX Plus is active. Unlimited reviews are ready.');}catch(e){setMessage(e.message||'Checkout is not available yet.');}finally{setBusy(false)}};
+ const plus=data?.membership?.plan==='plus'&&data?.membership?.status==='active';
+ return <main className="membership-page"><section className="membership-hero"><p>SOX PLUS</p><h1>See the game beneath the move.</h1><span>More review room. Clearer turning points. A focused training loop for Ultimate Tic-Tac-Toe.</span></section><section className="plans"><article><p className="plan-tag">FREE</p><h2>Keep playing</h2><strong>₹0</strong><ul><li>Ranked, friend, and offline games</li><li>Adaptive daily puzzles</li><li>3 fresh engine reviews each day</li><li>Core move-quality report</li></ul></article><article className="plan-featured"><p className="plan-tag">SOX PLUS</p><h2>Train with intent</h2><strong>₹299 <small>/ month</small></strong><ul><li>Unlimited new game reviews</li><li>Deeper coach insights and turning-point drills</li><li>Priority engine analysis</li><li>Early access to new training modes</li></ul>{isAuthenticated?(plus?<button disabled>SOX Plus active</button>:<button onClick={activate} disabled={busy}>{busy?'Join waitlist…':'Join SOX Plus waitlist'}</button>):<Link to="/register">Create an account to join</Link>}</article></section><p className="membership-note">{message || (data && !plus ? `${data.reviewsUsed}/${data.reviewLimit} new reviews used today.` : 'Checkout is deliberately disabled until a verified payment provider webhook is configured.')}</p></main>;
+}

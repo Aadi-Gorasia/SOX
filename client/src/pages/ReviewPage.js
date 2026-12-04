@@ -27,7 +27,7 @@ export default function ReviewPage(){
  return <main className="eng-page review-studio">
   <header className="eng-top"><Link to="/games/history">← Your games</Link><h1>Game review</h1><Link to="/play/computer">Play computer</Link></header>
   <div className="review-matchline"><span>{game?`${nameFor('X')} vs ${nameFor('O')}`:'Loading game…'}</span><span>{game?.gameType==='computer'?'Computer · Unrated':game?.rated===false?'Private · Unrated':'Completed match'} · {game?.moves?.length||0} moves</span></div>
-  {error&&<div className="eng-error" role="alert">{error} <button onClick={load}>Retry analysis</button></div>}
+  {error&&<div className="eng-error" role="alert">{error} {error.includes('3 new game reviews')?<Link to="/membership">Explore SOX Plus</Link>:<button onClick={load}>Retry analysis</button>}</div>}
   {loading?<div className="review-loading" role="status"><span className="eng-pulse"/><h2>Analyzing your game</h2><p>Comparing each move with the alternatives.<br/>A full game can take about a minute.</p></div>:annotations.length>0?<div className="review-workspace">
    <section className="review-board-column">
     <div className="review-position-head"><span>MOVE {current+1} / {annotations.length}</span><b>{scoreLabel(score)}</b></div>
