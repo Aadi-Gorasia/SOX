@@ -2,13 +2,14 @@ const { randomInt } = require('node:crypto');
 const { deriveState, legalMoves } = require('../engine');
 const { getBestMove } = require('./engineService');
 const BOTS = [
-  { id:'pip', name:'Bob', rating:500, style:'Learning the ropes. Leaves room to experiment.' },
-  { id:'milo', name:'Sam', rating:900, style:'Finds simple threats. Sometimes loses the bigger picture.' },
-  { id:'iris', name:'Emma', rating:1300, style:'Steady sector play with occasional tactical misses.' },
-  { id:'atlas', name:'Alex', rating:1700, style:'Looks ahead and makes you work for each sector.' },
-  { id:'nova', name:'Maya', rating:2100, style:'Sharp routing and patient tactical pressure.' },
-  { id:'zenith', name:'Daniel', rating:2600, style:'The strongest SOX search. No deliberate mistakes.' }
+  { id:'jeff', name:'Jeff', rating:500, avatar:'🧢', personality:'The cheerful rookie', style:'Plays fast, laughs at his own mistakes, and loves an obvious threat.', banter:['Okay, that was not in the playbook.','I totally meant to send you there.','Bold. I respect it.'] },
+  { id:'sam', name:'Sam', rating:900, avatar:'🧩', personality:'The overconfident improvisor', style:'Spots simple tactics and narrates every idea like it was genius.', banter:['You walked right into that one. Mostly.','I see the sector. Do you?','That move has vibes. Questionable vibes.'] },
+  { id:'emma', name:'Emma', rating:1300, avatar:'🕶️', personality:'The calm tactician', style:'Quietly builds pressure, then makes one very pointed comment.', banter:['That sector is mine now.','I was hoping you would play there.','No rush. The board remembers.'] },
+  { id:'alex', name:'Alex', rating:1700, avatar:'🧠', personality:'The club grinder', style:'Practical, patient, and happiest when your next sector is awkward.', banter:['Your move. Make it a useful one.','That route is getting narrow.','I have seen that plan before.'] },
+  { id:'maya', name:'Maya', rating:2100, avatar:'🔥', personality:'The relentless attacker', style:'Turns small advantages into pressure and enjoys a little theatrical flair.', banter:['There it is. The crack in the position.','You can run, but the sectors are connected.','I brought tactics. You brought hope.'] },
+  { id:'daniel', name:'Daniel', rating:2600, avatar:'♟️', personality:'The deadpan machine', style:'Precise, merciless, and somehow still polite about it.', banter:['Interesting. Not optimal, but interesting.','The position is now doing what I expected.','I have a reply prepared.'] }
 ];
+function banterFor(bot, event='move') { const lines=bot?.banter||['Good game.']; if(event==='win')return bot?.name==='Jeff'?'Wait, I won? Incredible.':`${bot?.name||'The computer'}: good game. I had that one.`; return `${bot?.name||'The computer'}: ${lines[randomInt(lines.length)]}`; }
 function settings(rating) {
   if(!Number.isInteger(rating)||rating<400||rating>2600) throw new Error('Choose a rating from 400 to 2600');
   const strength=(rating-400)/2200;
@@ -40,4 +41,4 @@ function gameResult(state,humanSide,owner) {
     winner:state.gameWinner===humanSide?owner:null,
     botResult:state.gameWinner==='D'?'draw':state.gameWinner===humanSide?'win':'loss',endDate:new Date()};
 }
-module.exports={BOTS,settings,selectMove,botMove,gameResult};
+module.exports={BOTS,settings,selectMove,botMove,gameResult,banterFor};

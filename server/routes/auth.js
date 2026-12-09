@@ -5,6 +5,8 @@ const router = express.Router();
 const authMiddleware = require('../middleware/auth');
 const User = require('../models/User');
 const OAuthAttempt = require('../models/OAuthAttempt');
+const { createSession, rotateSession, revokeSession, clearSessionCookie } = require('../services/sessionService');
+const { authLimiter } = require('../middleware/rateLimits');
 
 const PROVIDERS = {
   google: {
@@ -107,8 +109,8 @@ async function findOrCreateOAuthUser({ provider, providerId, email, name }) {
   return user;
 }
 
-function completeLogin(res, user) {
-  const token = jwt.sign({ user: { id: user.id } }, process.env.JWT_SECRET, { expiresIn: '100h' });
+async function completeLogin(res, user) {
+  const { token } = await createSession(res, user.id);
   // A URL fragment is never sent to the frontend server or as a referrer.
   res.redirect(`${clientUrl()}/auth/callback#token=${encodeURIComponent(token)}`);
 }
@@ -123,7 +125,21 @@ router.get('/', authMiddleware, async (req, res) => {
   }
 });
 
-router.get('/:provider', async (req, res) => {
+router.post('/refresh', authLimiter, async (req, res) => {
+  try {
+    const result = await rotateSession(req, res);
+    if (!result) return res.status(401).json({ msg: 'Session expired. Please sign in again.' });
+    return res.json({ token: result.token });
+  } catch (error) { return res.status(401).json({ msg: 'Session expired. Please sign in again.' }); }
+});
+
+router.post('/logout', authMiddleware, async (req, res) => {
+  await revokeSession(req.sessionId);
+  clearSessionCookie(res);
+  res.status(204).end();
+});
+
+router.get('/:provider', authLimiter, async (req, res) => {
   try {
   const { provider } = req.params;
   const definition = PROVIDERS[provider];
@@ -169,7 +185,7 @@ async function oauthCallback(req, res) {
       identity = { providerId: data.id, email: data.email, name: data.name };
     }
 
-    completeLogin(res, await findOrCreateOAuthUser({ provider, ...identity }));
+    await completeLogin(res, await findOrCreateOAuthUser({ provider, ...identity }));
   } catch (err) {
     console.error(`[OAuth:${provider}]`, err.message);
     redirectWithError(res, err.message || 'Social sign-in failed');

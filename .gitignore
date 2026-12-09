@@ -5,9 +5,12 @@
 
 # Build folder
 /client/build
+/build
 
 # Environment variables
 /server/.env
+/client/.env
+/client/.env.local
 
 # Logs
 npm-debug.log*

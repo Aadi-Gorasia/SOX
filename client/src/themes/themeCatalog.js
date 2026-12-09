@@ -54,6 +54,14 @@ export const THEMES = [
       gradeRed: '#f19a8e',
       gradeNeutral: '#bac4bc'
     }
+  },
+  {
+    id: 'charcoal', name: 'Charcoal', description: 'Deep graphite surfaces with a restrained amber glow.', mode: 'dark',
+    tokens: { bg:'#17191c',panel:'#202327',card:'#2a2e33',text:'#f0f1ef',muted:'#b3b7b8',accent:'#d7a84b',secondary:'#df786f',line:'#42474d',x:'#9fc5e8',o:'#f0a08d',success:'#8ac89e',warning:'#e8c271',danger:'#ee8e88',info:'#9cc9ed',gradePurple:'#d8b7ef',gradeGreen:'#8ac89e',gradeBlue:'#9cc9ed',gradeAmber:'#e8c271',gradeRed:'#ee8e88',gradeNeutral:'#bec5c5' }
+  },
+  {
+    id: 'eightbit', name: '8-bit', description: 'A crisp arcade palette with pixel-inspired type.', mode: 'dark', font: 'ui-monospace, "SFMono-Regular", Consolas, monospace',
+    tokens: { bg:'#111827',panel:'#172033',card:'#26324b',text:'#f7f4e8',muted:'#b8c3d8',accent:'#f6cf4a',secondary:'#ff718d',line:'#52617b',x:'#7dd3fc',o:'#fb8aa1',success:'#7ee787',warning:'#f6cf4a',danger:'#ff718d',info:'#7dd3fc',gradePurple:'#c4a7ff',gradeGreen:'#7ee787',gradeBlue:'#7dd3fc',gradeAmber:'#f6cf4a',gradeRed:'#ff718d',gradeNeutral:'#c0cad8' }
   }
 ];
 
@@ -99,6 +107,8 @@ export const PRESETS=[
  {id:'midnight',name:'Midnight',theme:'dark',boardTheme:'slate',pieceSet:'bold',backgroundTheme:'grid'},
  {id:'rose',name:'Rose',theme:'light',boardTheme:'rose',pieceSet:'serif',backgroundTheme:'linen'},
  {id:'tournament',name:'Tournament',theme:'light',boardTheme:'contrast',pieceSet:'sharp',backgroundTheme:'plain'}
+ ,{id:'charcoal',name:'Charcoal',theme:'charcoal',boardTheme:'slate',pieceSet:'bold',backgroundTheme:'grid'}
+ ,{id:'arcade',name:'8-bit Arcade',theme:'eightbit',boardTheme:'purple',pieceSet:'sharp',backgroundTheme:'grid'}
 ];
 export function normalizePreferences(value={}){
  const next={...DEFAULT_PREFERENCES};

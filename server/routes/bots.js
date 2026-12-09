@@ -3,7 +3,7 @@ const router=express.Router();
 const auth=require('../middleware/auth');
 const Game=require('../models/Game');
 const {deriveState,legalMoves}=require('../engine');
-const {BOTS,settings,botMove,gameResult}=require('../services/botService');
+const {BOTS,settings,botMove,gameResult,banterFor}=require('../services/botService');
 router.use(auth);
 router.get('/catalog',(req,res)=>res.json({bots:BOTS,minRating:400,maxRating:2600,ratingsAreEstimates:true}));
 const ownerQuery=req=>({_id:req.params.id,gameType:'computer',botOwner:req.user.id});
@@ -21,7 +21,7 @@ router.post('/',async(req,res)=>{
     const preset=BOTS.find(b=>b.id===botId&&b.rating===rating);
     const moves=[];if(humanSide==='O')moves.push({idx:await botMove([],rating),side:0});
     const game=await Game.create({players:[req.user.id],botOwner:req.user.id,gameType:'computer',rated:false,
-      bot:{name:preset?.name||'Custom bot',rating,humanSide},moves,status:'ONGOING',timeControl:'Untimed'});
+      bot:{id:preset?.id||'custom',name:preset?.name||'Jordan',rating,avatar:preset?.avatar||'🎮',personality:preset?.personality||'The wildcard',style:preset?.style||'Adapts to the position.',humanSide},botTalk:humanSide==='O'?banterFor(preset,'move'):`${preset?.name||'Jordan'}: ready when you are.`,moves,status:'ONGOING',timeControl:'Untimed'});
     res.status(201).json(payload(game));
   }catch(e){
     if(e.code===11000){const game=await Game.findOne({botOwner:req.user.id,gameType:'computer',status:'ONGOING'});if(game)return res.json(payload(game));}
@@ -43,8 +43,9 @@ router.post('/:id/move',async(req,res)=>{
     if(!state||state.turn!==game.bot.humanSide||!legalMoves(state).includes(move))return res.status(400).json({msg:'Play in a highlighted, unfinished sector'});
     sequence.push(move);state=deriveState(sequence);
     if(!state.gameWinner){sequence.push(await botMove(sequence,game.bot.rating));state=deriveState(sequence);}
+    const result=gameResult(state,game.bot.humanSide,req.user.id),preset=BOTS.find(bot=>bot.id===game.bot.id);
     const updated=await Game.findOneAndUpdate({...ownerQuery(req),status:'ONGOING',moves:{$size:expectedPly}},
-      {$set:{moves:sequence.map((idx,i)=>({idx,side:i%2})),...gameResult(state,game.bot.humanSide,req.user.id)}},{new:true,runValidators:true});
+      {$set:{moves:sequence.map((idx,i)=>({idx,side:i%2})),botTalk:result.status==='ONGOING'?banterFor(preset,'move'):result.botResult==='win'?banterFor(preset,'win'):'Good game. You found the line.',...result}},{new:true,runValidators:true});
     if(!updated)return res.status(409).json({msg:'The position changed. Reloading your game.'});
     res.json(payload(updated));
   }catch(e){failure(res,e);}

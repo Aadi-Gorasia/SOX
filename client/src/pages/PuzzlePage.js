@@ -116,7 +116,7 @@ export default function PuzzlePage() {
     setResult(null);
     setHoveredCell(null);
     try {
-      const url = gameId ? `${API_BASE}/api/games/${gameId}/puzzles` : `${API_BASE}/api/games/puzzle/infinite-generate`;
+      const url = gameId ? `${API_BASE}/api/games/${gameId}/puzzles` : mode === 'daily' ? `${API_BASE}/api/games/puzzle/daily` : `${API_BASE}/api/games/puzzle/infinite-generate`;
       const res = await fetch(url, { headers: { 'x-auth-token': token } });
       const data = await res.json();
       if (!res.ok || (!data.puzzle && !data.puzzles)) {
@@ -136,7 +136,7 @@ export default function PuzzlePage() {
       setError(e.message || 'Unable to load a puzzle.');
       setStatus('error');
     }
-  }, [gameId, token, user]);
+  }, [gameId, token, user, mode]);
 
   useEffect(() => { if(token) loadPuzzle(); }, [loadPuzzle, token]);
 

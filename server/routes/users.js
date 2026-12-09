@@ -8,49 +8,48 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Game = require('../models/Game');
+const ReviewUsage = require('../models/ReviewUsage');
 const auth = require('../middleware/auth'); // Make sure the path to your middleware is correct
+const { authLimiter, mutationLimiter } = require('../middleware/rateLimits');
+const { createSession } = require('../services/sessionService');
 
 // --- REGISTER ROUTE ---
-router.post('/register', async (req, res) => {
+router.post('/register', authLimiter, async (req, res) => {
   const { username, email, password } = req.body;
   try {
-    let user = await User.findOne({ email });
+    const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    if (typeof username !== 'string' || username.trim().length < 3 || !normalizedEmail || typeof password !== 'string' || password.length < 10) return res.status(400).json({ msg: 'Use a username of at least 3 characters, a valid email, and a password of at least 10 characters.' });
+    let user = await User.findOne({ email: normalizedEmail });
     if (user) { return res.status(400).json({ msg: 'User with that email already exists' }); }
     user = await User.findOne({ username });
     if (user) { return res.status(400).json({ msg: 'Username is already taken' }); }
     
-    user = new User({ username, email, password });
+    user = new User({ username: username.trim(), email: normalizedEmail, password });
     const salt = await bcrypt.genSalt(10);
     user.password = await bcrypt.hash(password, salt);
     await user.save();
 
-    const payload = { user: { id: user.id } };
-    jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: 360000 }, (err, token) => {
-        if (err) throw err;
-        res.status(201).json({ token });
-    });
+    const { token } = await createSession(res, user.id);
+    res.status(201).json({ token });
   } catch (err) {
   console.error("REGISTER ERROR:", err); // <--- Print the full error object
-  res.status(500).send('Server error: ' + err.message); // <--- Send detail to frontend for now
+  res.status(500).json({ msg: 'Unable to create your account.' });
 }
 });
 
 // --- LOGIN ROUTE ---
-router.post('/login', async (req, res) => {
+router.post('/login', authLimiter, async (req, res) => {
   const { email, password } = req.body;
   try {
-    let user = await User.findOne({ email });
+    let user = await User.findOne({ email: typeof email === 'string' ? email.trim().toLowerCase() : '' });
     if (!user) { return res.status(400).json({ msg: 'Invalid Credentials' }); }
     if (!user.password) {
       return res.status(400).json({ msg: 'This account uses social sign-in. Please continue with its provider.' });
     }
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) { return res.status(400).json({ msg: 'Invalid Credentials' }); }
-    const payload = { user: { id: user.id } };
-    jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: 360000 }, (err, token) => {
-        if (err) throw err;
-        res.json({ token });
-    });
+    const { token } = await createSession(res, user.id);
+    res.json({ token });
   } catch (err) { console.error(err.message); res.status(500).send('Server Error'); }
 });
 
@@ -71,7 +70,7 @@ router.get('/profile/:username', async (req, res) => {
   } catch (err) { console.error(err.message); res.status(500).send('Server Error'); }
 });
 
-router.put('/update-identity', auth, async (req, res) => {
+router.put('/update-identity', auth, mutationLimiter, async (req, res) => {
   const { username, password } = req.body;
   try {
     const user = await User.findById(req.user.id);
@@ -86,6 +85,7 @@ router.put('/update-identity', auth, async (req, res) => {
     }
 
     if (password) {
+      if (typeof password !== 'string' || password.length < 10) return res.status(400).json({ msg: 'Use a password of at least 10 characters.' });
       const salt = await bcrypt.genSalt(10);
       user.password = await bcrypt.hash(password, salt);
     }
@@ -95,11 +95,11 @@ router.put('/update-identity', auth, async (req, res) => {
   } catch (err) { res.status(500).send('Server Error'); }
 });
 
-router.put('/preferences', auth, async (req, res) => {
+router.put('/preferences', auth, mutationLimiter, async (req, res) => {
   const { themePreference, preferences } = req.body && typeof req.body === 'object'
     ? req.body
     : {};
-  if (!['light', 'dark', 'system'].includes(themePreference) ||
+  if (!['light', 'dark', 'charcoal', 'eightbit', 'system'].includes(themePreference) ||
       !preferences || typeof preferences !== 'object' || Array.isArray(preferences)) {
     return res.status(400).json({ msg: 'Invalid theme or preferences.' });
   }
@@ -148,25 +148,15 @@ router.put('/preferences', auth, async (req, res) => {
 // Membership state is kept behind an authenticated endpoint so a payment provider
 // can later replace this activation step without changing the product UI.
 router.get('/membership', auth, async (req, res) => {
-  const user = await User.findById(req.user.id).select('membership reviewUsage');
+  const user = await User.findById(req.user.id).select('membership');
   if (!user) return res.status(404).json({ msg: 'User not found.' });
   const today = new Date().toISOString().slice(0, 10);
-  const used = user.reviewUsage?.date === today ? user.reviewUsage.count : 0;
+  const usage = await ReviewUsage.findOne({ user: user._id, date: today }).lean();
+  const used = usage?.count || 0;
   const isPlus = user.membership?.plan === 'plus' && user.membership?.status === 'active';
   res.json({ membership: user.membership || { plan: 'free', status: 'none' }, reviewLimit: isPlus ? null : 3, reviewsUsed: used });
 });
 
-router.post('/membership/activate', auth, async (req, res) => {
-  // Development-only activation. Production membership changes must arrive from a verified payment webhook.
-  if (process.env.MEMBERSHIP_DEMO_MODE !== 'true') {
-    return res.status(501).json({ msg: 'Checkout is being connected. Membership activation is not available yet.' });
-  }
-  const user = await User.findById(req.user.id);
-  if (!user) return res.status(404).json({ msg: 'User not found.' });
-  user.membership = { plan: 'plus', status: 'active', startedAt: new Date() };
-  await user.save();
-  res.json({ membership: user.membership });
-});
 
 // --- LEADERBOARD ROUTE ---
 router.get('/leaderboard', async (req, res) => {

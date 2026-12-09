@@ -5,35 +5,51 @@ import axios from 'axios';
 const AuthContext = createContext();
 
 const AuthProvider = ({ children }) => {
-  const [token, setToken] = useState(localStorage.getItem('token'));
+  const [token, setToken] = useState(null);
   const [user, setUser] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
 
+  const API = process.env.REACT_APP_API_URL || '';
+  const applyToken = value => {
+    setToken(value || null);
+    if (value) axios.defaults.headers.common['x-auth-token'] = value;
+    else delete axios.defaults.headers.common['x-auth-token'];
+  };
+  useEffect(() => { axios.defaults.withCredentials = true; }, []);
   useEffect(() => {
+    let active = true;
     const loadUser = async () => {
-      if (token) {
-        axios.defaults.headers.common['x-auth-token'] = token;
-        try {
-          const res = await axios.get(`${process.env.REACT_APP_API_URL}/api/auth`);
-          setUser(res.data);
-          setIsAuthenticated(true);
-        } catch (err) {
-          localStorage.removeItem('token');
-          setToken(null);
-          setIsAuthenticated(false);
+      try {
+        let activeToken = token;
+        if (!activeToken) {
+          const refresh = await axios.post(`${API}/api/auth/refresh`, {}, { withCredentials: true });
+          activeToken = refresh.data.token;
+          if (active) applyToken(activeToken);
         }
-      }
-      setLoading(false);
+        const res = await axios.get(`${API}/api/auth`, { headers: { 'x-auth-token': activeToken }, withCredentials: true });
+        if (active) { setUser(res.data); setIsAuthenticated(true); }
+      } catch {
+        if (active) { applyToken(null); setUser(null); setIsAuthenticated(false); }
+      } finally { if (active) setLoading(false); }
     };
     loadUser();
-  }, [token]);
+    return () => { active = false; };
+  }, [token, API]);
+
+  useEffect(() => {
+    if (!token) return undefined;
+    const timer = setInterval(async () => {
+      try { const response = await axios.post(`${API}/api/auth/refresh`, {}, { withCredentials: true }); applyToken(response.data.token); }
+      catch { applyToken(null); setUser(null); setIsAuthenticated(false); }
+    }, 12 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, [token, API]);
 
   const login = async (formData) => {
     try {
       const res = await axios.post(`${process.env.REACT_APP_API_URL}/api/users/login`, formData);
-      localStorage.setItem('token', res.data.token);
-      setToken(res.data.token);
+      applyToken(res.data.token);
       return { success: true };
     } catch (err) {
       return { success: false, message: err.response?.data?.msg || 'Unable to connect. Please try again.' };
@@ -42,14 +58,13 @@ const AuthProvider = ({ children }) => {
 
   const completeOAuthLogin = (oauthToken) => {
     if (!oauthToken) return false;
-    localStorage.setItem('token', oauthToken);
-    setToken(oauthToken);
+    applyToken(oauthToken);
     return true;
   };
 
-  const logout = () => {
-    localStorage.removeItem('token');
-    setToken(null);
+  const logout = async () => {
+    try { await axios.post(`${API}/api/auth/logout`, {}, { headers: token ? { 'x-auth-token': token } : {}, withCredentials: true }); } catch {}
+    applyToken(null);
     setUser(null);
     setIsAuthenticated(false);
   };

@@ -5,13 +5,18 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const cors = require('cors');
+const helmet = require('helmet');
+const cookieParser = require('cookie-parser');
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
+const Session = require('./models/Session');
 
 const { LiveCoordinator } = require('./classes/LiveCoordinator');
+const { startEngineJobs, stopEngineJobs } = require('./services/engineJobs');
 
 const app = express();
 const server = http.createServer(app);
+app.set('trust proxy', 1);
 
 const PORT = process.env.PORT || 5001;
 
@@ -32,7 +37,6 @@ if (missingRequiredConfig.length) {
 
 const allowedOrigins = [
   'http://localhost:3000',
-  'https://soxc.vercel.app',
   ...(process.env.FRONTEND_URL
     ? process.env.FRONTEND_URL.split(',').map(url => url.trim())
     : [])
@@ -40,9 +44,7 @@ const allowedOrigins = [
 
 function allowOrigin(origin, callback) {
   const isAllowed =
-    !origin ||
-    allowedOrigins.includes(origin) ||
-    /^https:\/\/sox-[a-z0-9-]+-aadis-projects-641df6d8\.vercel\.app$/.test(origin);
+    !origin || allowedOrigins.includes(origin);
 
   if (isAllowed) return callback(null, true);
 
@@ -54,6 +56,8 @@ app.use(cors({
   origin: allowOrigin,
   credentials: true
 }));
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+app.use(cookieParser());
 app.use(express.json({ limit: '1mb' }));
 
 // ─── HEALTH AND READINESS ─────────────────────────────────────────────────────
@@ -84,13 +88,11 @@ app.get('/ready', (req, res) => {
 
 app.use('/api/users', require('./routes/users'));
 app.use('/api/auth', require('./routes/auth'));
-console.log('[DEBUG] Auth routes mounted');
-console.log('[DEBUG] Working directory:', process.cwd());
 const gamesRouter = require('./routes/games');
 
 app.use('/api/games', gamesRouter);
 app.use('/api/bots', require('./routes/bots'));
-app.use('/api/puzzles', gamesRouter);
+app.use('/api/jobs', require('./routes/jobs'));
 
 // ─── SOCKET.IO ────────────────────────────────────────────────────────────────
 
@@ -105,7 +107,7 @@ const io = new Server(server, {
 const live = new LiveCoordinator(io);
 
 // Authenticate socket connections.
-io.use((socket, next) => {
+io.use(async (socket, next) => {
   const token = socket.handshake.auth?.token;
 
   if (!token) {
@@ -115,15 +117,22 @@ io.use((socket, next) => {
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    if (!decoded.user?.id) {
+    if (!decoded.user?.id || decoded.type !== 'access' || !decoded.sid) {
       return next(new Error('Invalid authentication token'));
     }
-
+    const session = await Session.exists({ _id: decoded.sid, user: decoded.user.id, revokedAt: null, expiresAt: { $gt: new Date() } });
+    if (!session) return next(new Error('Session expired'));
     socket.userId = decoded.user.id;
     next();
   } catch (err) {
     next(new Error('Invalid or expired authentication token'));
   }
+});
+
+app.use((err, req, res, _next) => {
+  if (err?.message === 'Origin not allowed by CORS') return res.status(403).json({ msg: 'Origin is not allowed.' });
+  console.error('[HTTP] Unhandled error:', err);
+  return res.status(500).json({ msg: 'An unexpected error occurred.' });
 });
 
 // ─── REALTIME GAME EVENTS ─────────────────────────────────────────────────────
@@ -164,6 +173,7 @@ async function startServer() {
 
     console.log('[Startup] MongoDB connected successfully.');
     await live.start();
+    startEngineJobs();
 
     server.listen(PORT, '0.0.0.0', () => {
       console.log(`[Server] Listening on port ${server.address().port}`);
@@ -233,6 +243,7 @@ async function shutdown(signal) {
     });
 
     await live.close();
+    stopEngineJobs();
     await mongoose.disconnect();
 
     console.log('[Shutdown] Services closed.');

@@ -4,6 +4,10 @@ const router  = express.Router();
 const authMiddleware = require('../middleware/auth');
 const Game = require('../models/Game');
 const User = require('../models/User');
+const DailyPuzzle = require('../models/DailyPuzzle');
+const ReviewUsage = require('../models/ReviewUsage');
+const EngineJob = require('../models/EngineJob');
+const { engineLimiter } = require('../middleware/rateLimits');
 const {
   ENGINE_VERSION,
   annotateGame,
@@ -56,7 +60,7 @@ router.get('/leaderboard', async (req, res) => {
 });
 
 // ─── PROGRESSIVE ADAPTIVE TRAINING: INFINITE GENERATE ───
-router.get('/puzzle/infinite-generate', authMiddleware, async (req, res) => {
+router.get('/puzzle/infinite-generate', authMiddleware, engineLimiter, async (req, res) => {
   try {
     const user = await User.findById(req.user.id);
     if (!user) return res.status(404).json({ msg: 'User not found' });
@@ -76,8 +80,30 @@ router.get('/puzzle/infinite-generate', authMiddleware, async (req, res) => {
   }
 });
 
+router.get('/puzzle/daily', authMiddleware, engineLimiter, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select('elo puzzleRating');
+    if (!user) return res.status(404).json({ msg: 'User not found' });
+    const ratingBand = Math.max(400, Math.min(2600, Math.round((user.elo || 1200) / 400) * 400));
+    const date = new Date().toISOString().slice(0, 10);
+    let daily = await DailyPuzzle.findOne({ date, ratingBand }).lean();
+    if (!daily) {
+      const puzzle = await generateAdaptivePuzzle(ratingBand);
+      try { daily = await DailyPuzzle.create({ date, ratingBand, puzzle }); }
+      catch (error) {
+        if (error.code !== 11000) throw error;
+        daily = await DailyPuzzle.findOne({ date, ratingBand }).lean();
+      }
+    }
+    res.json({ puzzle: daily.puzzle, date, competitiveRating: user.elo || 1200, userCurrentRating: user.puzzleRating || 1200 });
+  } catch (error) {
+    console.error('[Daily Puzzle]', error.message);
+    res.status(503).json({ msg: 'Today’s puzzle is still preparing. Please try again shortly.' });
+  }
+});
+
 // ─── PROGRESSIVE ADAPTIVE TRAINING: SUBMIT RESPONSE ───
-router.post('/puzzle/infinite-submit', authMiddleware, async (req, res) => {
+router.post('/puzzle/infinite-submit', authMiddleware, engineLimiter, async (req, res) => {
   const { answer, position, mode = 'rated' } = req.body && typeof req.body === 'object'
     ? req.body
     : {};
@@ -115,7 +141,7 @@ router.post('/puzzle/infinite-submit', authMiddleware, async (req, res) => {
 });
 
 // ─── BASELINE MATCH PUZZLE VERIFY ENDPOINT ───
-router.post('/puzzle/check', authMiddleware, async (req, res) => {
+router.post('/puzzle/check', authMiddleware, engineLimiter, async (req, res) => {
   try {
     const { position, answer } = req.body && typeof req.body === 'object'
       ? req.body
@@ -134,7 +160,7 @@ router.post('/puzzle/check', authMiddleware, async (req, res) => {
 });
 
 // ─── MATCH ENGINE IN-GAME LIVE HELPER EXTRACTOR ───
-router.post('/hint', authMiddleware, async (req, res) => {
+router.post('/hint', authMiddleware, engineLimiter, async (req, res) => {
   try {
     const { moves = [] } = req.body && typeof req.body === 'object'
       ? req.body
@@ -178,7 +204,7 @@ router.get('/:id([0-9a-fA-F]{24})', authMiddleware, async (req, res) => {
 });
 
 // ─── POST-GAME ENGINE GRAPH ANALYSIS REVIEW ───
-router.get('/:id([0-9a-fA-F]{24})/review', authMiddleware, async (req, res) => {
+router.get('/:id([0-9a-fA-F]{24})/review', authMiddleware, engineLimiter, async (req, res) => {
   try {
     const game = await Game.findById(req.params.id);
     if (!game) return res.status(404).json({ msg: 'Game profile entry not found' });
@@ -209,27 +235,31 @@ router.get('/:id([0-9a-fA-F]{24})/review', authMiddleware, async (req, res) => {
       return res.status(400).json({ msg: 'Zero move indices reported' });
     }
 
-    const user = await User.findById(req.user.id).select('membership reviewUsage');
+    const user = await User.findById(req.user.id).select('membership');
     const isPlus = user?.membership?.plan === 'plus' && user?.membership?.status === 'active';
     const today = new Date().toISOString().slice(0, 10);
-    const used = user?.reviewUsage?.date === today ? user.reviewUsage.count : 0;
-    if (!isPlus && used >= 3) return res.status(402).json({ code: 'REVIEW_LIMIT_REACHED', msg: 'Free accounts include 3 new game reviews per day. Upgrade to SOX Plus for unlimited reviews and deeper coach insights.' });
-
-    console.log(`[Engine Review Loop Execution] Compiling analysis for game profile ID: ${game._id}`);
-    const annotations   = await annotateGame(game.moves, 3500);
-    const reviewSummary = buildReviewSummary(annotations);
-
-    game.annotations   = annotations;
-    game.reviewSummary = reviewSummary;
-    game.reviewedAt    = new Date();
-    await game.save();
-
-    if (user && !isPlus) {
-      user.reviewUsage = { date: today, count: used + 1 };
-      await user.save();
+    let reservation = null;
+    if (!isPlus) {
+      reservation = await ReviewUsage.findOneAndUpdate({ user: user._id, date: today, count: { $lt: 3 } }, { $inc: { count: 1 } }, { new: true });
+      if (!reservation) {
+        try { reservation = await ReviewUsage.create({ user: user._id, date: today, count: 1 }); }
+        catch (error) {
+          if (error.code === 11000) reservation = await ReviewUsage.findOneAndUpdate({ user: user._id, date: today, count: { $lt: 3 } }, { $inc: { count: 1 } }, { new: true });
+          else throw error;
+        }
+      }
+      if (!reservation) return res.status(402).json({ code: 'REVIEW_LIMIT_REACHED', msg: 'Free accounts include 3 new game reviews per day. Upgrade to SOX Plus for unlimited reviews and deeper coach insights.' });
     }
 
-    res.json({ annotations, reviewSummary, cached: false });
+    const key = `review:${game._id}:${ENGINE_VERSION}`;
+    let job;
+    try { job = await EngineJob.create({ key, kind: 'review', owner: req.user.id, game: game._id, usage: reservation?._id || null }); }
+    catch (error) {
+      if (error.code !== 11000) throw error;
+      if (reservation) await ReviewUsage.updateOne({ _id: reservation._id, count: { $gt: 0 } }, { $inc: { count: -1 } });
+      job = await EngineJob.findOne({ key });
+    }
+    return res.status(202).json({ jobId: job._id, status: job.status });
   } catch (err) {
     console.error('[Review Engine Error Block]:', err.message);
     res.status(500).json({ msg: 'Engine review compilation timeout', error: err.message });

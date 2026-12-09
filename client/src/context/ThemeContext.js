@@ -36,7 +36,7 @@ function applyThemeToDocument(theme, preferences) {
     '--board-x':'#203b52',
     '--board-o':'#71341d',
     '--app-background-image':background.image,
-    '--on-primary':theme.id==='dark'?'#20251b':'#ffffff',
+    '--on-primary':(theme.mode||theme.id)==='dark'?'#17191c':'#ffffff',
     '--bg': tokens.bg,
     '--void': tokens.bg,
     '--bg-app': tokens.bg,
@@ -61,8 +61,8 @@ function applyThemeToDocument(theme, preferences) {
     '--red': tokens.secondary,
     '--border': border,
     '--border-s': border,
-    '--font-heading': 'Inter, "Segoe UI", Arial, sans-serif',
-    '--font-display': 'Inter, "Segoe UI", Arial, sans-serif',
+    '--font-heading': theme.font||'Inter, "Segoe UI", Arial, sans-serif',
+    '--font-display': theme.font||'Inter, "Segoe UI", Arial, sans-serif',
     '--font-body': 'Inter, "Segoe UI", Arial, sans-serif',
     '--font-main': 'Inter, "Segoe UI", Arial, sans-serif',
     '--font-mono': '"SFMono-Regular", Consolas, monospace',
@@ -105,7 +105,7 @@ function applyThemeToDocument(theme, preferences) {
   root.dataset.motion = preferences.reducedMotion ? 'reduced' : 'full';
   root.dataset.density = preferences.density;
   root.dataset.largerText = preferences.largerText ? 'true' : 'false';
-  root.style.colorScheme = theme.id;
+  root.style.colorScheme = theme.mode||theme.id;
   const browserColour=document.querySelector('meta[name="theme-color"]');
   if(browserColour)browserColour.content=tokens.bg;
 }

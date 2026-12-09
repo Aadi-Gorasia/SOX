@@ -34,6 +34,7 @@ import LegalPage, { LegalLinks } from './pages/LegalPage';
 import PuzzlePage from './pages/PuzzlePage';
 import GamesHistoryPage from './pages/GamesHistoryPage';
 import OfflineGamePage from './pages/OfflineGamePage';
+import OfflineReviewPage from './pages/OfflineReviewPage';
 import MembershipPage from './pages/MembershipPage';
 import NotFoundPage from './pages/NotFoundPage';
 
@@ -62,6 +63,7 @@ const AppContent = () => {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/auth/callback" element={<OAuthCallbackPage />} />
         <Route path="/play/local" element={<OfflineGamePage />} />
+        <Route path="/review/offline/:gameId" element={<OfflineReviewPage />} />
         <Route path="/membership" element={<MembershipPage />} />
       </Route>
 
