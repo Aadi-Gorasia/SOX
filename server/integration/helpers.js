@@ -15,6 +15,21 @@ async function backend(uri){
  } catch(error) { child.kill('SIGKILL');throw error; }
  return {child,url,stop:async()=>{if(child.exitCode!==null||child.signalCode)return;const stopped=new Promise(r=>child.once('exit',r));child.kill('SIGKILL');await stopped;}};
 }
-async function socket(url,user){const session=await Session.create({user:user._id,refreshTokenHash:crypto.randomBytes(32).toString('hex'),expiresAt:new Date(Date.now()+30*24*60*60*1000)});const token=jwt.sign({user:{id:String(user._id)},sid:String(session._id),type:'access'},secret,{expiresIn:'15m'});const s=io(url,{auth:{token},transports:['websocket'],reconnection:false});try{await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Socket connection timeout')),30000);s.once('connect',()=>{clearTimeout(timer);resolve();});s.once('connect_error',error=>{clearTimeout(timer);reject(error);});});return s;}catch(error){s.close();throw error;}}
+async function socket(url,user){
+ const session=await Session.create({user:user._id,refreshTokenHash:crypto.randomBytes(32).toString('hex'),expiresAt:new Date(Date.now()+30*24*60*60*1000)});
+ const token=jwt.sign({user:{id:String(user._id)},sid:String(session._id),type:'access'},secret,{expiresIn:'15m'});
+ const s=io(url,{auth:{token},transports:['websocket'],reconnection:false,autoConnect:false});
+ try{
+  await new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>{s.off('connect',onConnect);s.off('connect_error',onError);reject(Error(`Socket connection timeout for user ${user._id}`));},30000);
+   const onConnect=()=>{clearTimeout(timer);resolve();};
+   const onError=error=>{clearTimeout(timer);reject(error);};
+   s.once('connect',onConnect);
+   s.once('connect_error',onError);
+   s.connect();
+  });
+  return s;
+ }catch(error){s.close();throw error;}
+}
 
 module.exports={backend,socket,receive,ack};
