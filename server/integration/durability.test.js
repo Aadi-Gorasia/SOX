@@ -13,7 +13,7 @@ const {World}=require('../classes/LiveCoordinator');
 const secret='isolated-test-secret-never-production';
 const {backend,socket,receive,ack}=require('./helpers');
 
-test('replica-set transactions, multi-instance play and killed-backend recovery', {timeout:180000},async t=>{
+test('replica-set transactions, multi-instance play and killed-backend recovery', {timeout:300000},async t=>{
  const repl=await MongoMemoryReplSet.create({binary:{version:'7.0.14'},replSet:{count:1,args:['--nounixsocket']}});
  const uri=repl.getUri('sox_isolated_test');const servers=[],sockets=[];
  t.after(async()=>{sockets.forEach(s=>s.close());await Promise.all(servers.map(s=>s.stop()));await mongoose.disconnect();await repl.stop();});

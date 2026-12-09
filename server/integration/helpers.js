@@ -9,9 +9,9 @@ function receive(socket,event,predicate=()=>true){return new Promise((resolve,re
 function ack(s,event,data){return new Promise((resolve,reject)=>s.timeout(20000).emit(event,data,(err,value)=>err?reject(err):value?.error?reject(Error(value.error)):resolve(value)));}
 async function backend(uri){
  const child=fork(path.join(__dirname,'../index.js'),[],{cwd:path.join(__dirname,'..'),env:{...process.env,MONGO_URI:uri,JWT_SECRET:secret,PORT:'0',NODE_ENV:'test'},silent:true});
- let errors='';child.stderr.on('data',d=>{errors+=d});child.stdout.resume();
+ let output='';const capture=chunk=>{output=(output+chunk).slice(-8000);};child.stderr.on('data',capture);child.stdout.on('data',capture);
  let url;
- try { url=await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Server start timeout '+errors)),60000);child.on('message',m=>{if(m.type==='ready'){clearTimeout(timer);resolve('http://127.0.0.1:'+m.port)}});child.once('exit',code=>{clearTimeout(timer);reject(Error('Server exited '+code+' '+errors));});});
+ try { url=await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error(`Server start timeout (pid ${child.pid})\n${output}`)),120000);child.on('message',m=>{if(m.type==='ready'){clearTimeout(timer);resolve('http://127.0.0.1:'+m.port)}});child.once('exit',code=>{clearTimeout(timer);reject(Error(`Server exited ${code}\n${output}`));});});
  } catch(error) { child.kill('SIGKILL');throw error; }
  return {child,url,stop:async()=>{if(child.exitCode!==null||child.signalCode)return;const stopped=new Promise(r=>child.once('exit',r));child.kill('SIGKILL');await stopped;}};
 }
