@@ -1,0 +1,5 @@
+.offline-mobile-clocks { display: none; }
+@media (max-width: 700px) {
+  .offline-mobile-clocks { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 12px; font: 600 18px var(--font-mono); }
+  .offline-mobile-clocks span { padding: 8px 12px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 3px; }
+}

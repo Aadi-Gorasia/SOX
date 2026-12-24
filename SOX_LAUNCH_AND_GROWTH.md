@@ -33,7 +33,7 @@ The client tests and build passed during the earlier local check; server output 
 - [ ] Verify database backups by restoring to an isolated environment; decide retention and access.
 - [ ] Document deployment, rollback, incident response, key rotation and access ownership. Test provider callbacks with real test accounts.
 - [ ] Confirm cookie, CORS and rate-limit behavior on the production domains; verify privacy and account-data handling.
-- [ ] Reconcile README feature descriptions, bot names, theme list, persistence and API documentation with the actual release.
+- [ ] Reconcile README feature descriptions and API documentation with the actual release. The multiplayer persistence description, Jeff's name and interface list have been corrected; verify the rest.
 - [ ] Check review worker failure/retry, abuse controls, moderation/reporting and support workflows.
 - [ ] Plan recovery and migration for interrupted games and a backend restart; validate actual behavior.
 
@@ -42,7 +42,7 @@ The client tests and build passed during the earlier local check; server output 
 - [ ] Prepare a recognisable logo and profile image, short description, live link and support contact.
 - [ ] Capture real gameplay screenshots, a clear rules graphic and a 15–30 second introduction.
 - [ ] Create three vertical videos: a surprising rule, a tactical puzzle and a friend challenge. Add readable captions.
-- [ ] Prepare a launch announcement, founder story, FAQ, creator information and a social preview image.
+- [ ] Prepare a founder story, FAQ, creator information and a social preview image. Draft launch and outreach copy is included below.
 - [ ] Check every screenshot, promise and link against the live product.
 
 Suggested hook: “You know tic-tac-toe. You don't know SOX.” Follow immediately with the actual rule and a play link.
@@ -94,10 +94,62 @@ Suggested hook: “You know tic-tac-toe. You don't know SOX.” Follow immediate
 
 - [ ] Confirm the correct legal copyright holder and rights to all included code, art, fonts and other assets; contributors retain rights to their own work unless they grant them.
 - [ ] Select and add an appropriate software license. A public repository without a license does not grant broad reuse rights.
-- [ ] Document how issues, pull requests, code review, attribution, security reports and conduct are handled. Explain any contributor license terms before asking for contributions.
+- [ ] Finalize attribution, security reporting and conduct policies and explain contributor license terms. Contribution guidance, issue forms and a pull request template are prepared.
 - [ ] Confirm repository visibility, branch protection and administrator access on GitHub. Never publish secrets or private data.
 - [ ] Add good first issues once maintainers can review them; invite contributions with clear scope and acceptance criteria.
 
 ## 10. Decisions and ownership log
 
 Record the release date, deployment owner, support contact, license decision, copyright holder, launch channels, test evidence and remaining blockers here as they are confirmed. Avoid marking an item complete without evidence.
+
+## 11. Ready-to-adapt launch copy
+
+These are drafts for review, not published posts. Replace the link only after verifying the live deployment and avoid claiming that unverified features work. Current README lists https://soxc.vercel.app; its current deployment has not been verified in this work.
+
+### Short profile description
+
+SOX is Ultimate Tic-Tac-Toe: nine boards, one match, and every move sends your opponent to their next board.
+
+### Launch post
+
+SOX is here: tic-tac-toe with nine connected boards and a twist. The square you choose decides which board your opponent plays on next.
+
+Challenge a friend, try an opponent, or explore the strategy one move at a time. Play at [verified SOX link] and tell me which rule or moment surprised you most.
+
+### Personal playtest invitation
+
+Hey! I've been building SOX, a strategy game based on Ultimate Tic-Tac-Toe. Would you try a game at [verified SOX link] and tell me where the rules or controls feel confusing? Honest feedback would help a lot.
+
+### Creator introduction
+
+Hi [name], I enjoyed your [specific video or stream]. I'm building SOX, a strategy game where each move sends your opponent to their next board. I thought a match with a friend or your viewers might be fun. If you're interested, here's the game: [verified SOX link]. I'd love your honest feedback either way.
+
+### Product page description
+
+Nine boards. One game. SOX turns Ultimate Tic-Tac-Toe into a browser game: claim small boards to win the larger board, while each square you choose determines where your opponent plays next. Try it with a friend or practise against a computer opponent. [Verified SOX link]
+
+### First comment
+
+I built SOX because I wanted a familiar game to reveal a deeper layer of strategy. The key twist is that your move sends your opponent to another board. I'd love feedback on your first match: which rule was clearest, what felt confusing, and what would make you want a rematch?
+
+### Short video scripts
+
+**The rule, 20 seconds:** Show a real board immediately. On-screen: “Tic-tac-toe, but your move controls their next board.” Highlight a square, then the corresponding destination board. Show the opponent's response. End: “Can you plan one move ahead? Play SOX.”
+
+**The puzzle:** Show a real position with side to move, state the goal, and pause. Ask “Which move wins?” Reveal the move and explain why it routes the opponent into trouble. Verify the answer before publishing.
+
+**The friend challenge:** Show the opening, a friend's surprising move, then the result or rematch. Caption: “I challenged a friend to nine-board tic-tac-toe.” Get permission before sharing another person's name, voice or gameplay.
+
+## 12. First-week publishing worksheet
+
+| Day | Post | Follow-up |
+| --- | --- | --- |
+| Launch | Introduction video and launch announcement | Reply to questions and record problems |
+| 2 | One-rule tutorial | Ask what remains unclear |
+| 3 | Tactical puzzle | Reveal and explain the answer |
+| 4 | Friend challenge | Invite a rematch or play session |
+| 5 | Bot game moment | Ask who players want to face |
+| 6 | Beginner tip | Link to the playable game |
+| 7 | Player-feedback update | Share the next play session |
+
+Adapt cadence to available time. Don't represent drafts, example results or unverified features as live. For outreach, check each community's promotion rules and don't send bulk unsolicited messages.

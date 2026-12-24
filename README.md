@@ -19,8 +19,9 @@ communicates with an Express and Socket.IO API backed by MongoDB.
 
 SOX is a **playable beta**, not a fully production-ready or mathematically solved
 Ultimate Tic-Tac-Toe platform. Computer games and completed match records are
-stored in MongoDB. Active multiplayer games, matchmaking queues, and tournament
-brackets are held in server memory: a backend restart can interrupt them.
+stored in MongoDB. Multiplayer matches, matchmaking queues and tournament
+state use a shared MongoDB transaction coordinator. Deployment requires a
+transaction-capable MongoDB configuration; see [deployment requirements](docs/DEPLOYMENT.md).
 
 See the [readiness report](docs/READINESS.md) for verified results, test scope,
 and remaining release work. Bot Elo values are difficulty estimates; move grades
@@ -49,7 +50,7 @@ and coaching reflect the engine's bounded search, not guaranteed optimal play.
   on the player's competitive rating, plus puzzles drawn from reviewed games.
 - **Play computer:** six opponents, a custom 400–2600 difficulty slider, side selection, and saved, unrated games. Bot ratings are approximate.
 - **Game review:** responsive replay with a searched advantage bar, move grades, suggested lines, and personalised engine coaching linked to actual moves.
-- **Appearance:** six visual presets, eight independent board palettes, four mark styles, background textures, and light/dark/system interfaces. Settings apply to every board and sync to the account; failed saves remain on-device with a retry option.
+- **Appearance:** visual presets, board palettes, mark styles, background textures, and light, dark, charcoal and arcade interfaces. Settings apply to every board and sync to the account; failed saves remain on-device with a retry option.
 - **Authentication:** email/password accounts and optional Google or Facebook
   sign-in when provider credentials are configured. Invite destinations survive
   sign-in and registration. Email registration does not send a verification email.
@@ -65,7 +66,7 @@ and coaching reflect the engine's bounded search, not guaranteed optimal play.
 
 | Opponent | Displayed difficulty |
 | --- | --- |
-| Bob | 500 |
+| Jeff | 500 |
 | Sam | 900 |
 | Emma | 1300 |
 | Alex | 1700 |
