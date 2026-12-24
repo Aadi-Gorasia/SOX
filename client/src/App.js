@@ -45,13 +45,12 @@ const MainLayout = () => (
   </>
 );
 
-const AppContent = () => {
+const SessionReady = ({ children }) => {
   const { loading } = useContext(AuthContext);
+  return loading ? <div role="status">Checking your session…</div> : children;
+};
 
-  if (loading) {
-    return <div className="spinner-container"><div className="spinner"></div></div>;
-  }
-
+export const AppContent = () => {
   return (
     <Routes>
       {/* Public Routes */}
@@ -59,9 +58,9 @@ const AppContent = () => {
         <Route path="/" element={<HomePage />} />
         <Route path="/cookie-policy" element={<LegalPage type="cookies" />} />
         <Route path="/terms" element={<LegalPage type="terms" />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/auth/callback" element={<OAuthCallbackPage />} />
+        <Route path="/register" element={<SessionReady><RegisterPage /></SessionReady>} />
+        <Route path="/login" element={<SessionReady><LoginPage /></SessionReady>} />
+        <Route path="/auth/callback" element={<SessionReady><OAuthCallbackPage /></SessionReady>} />
         <Route path="/play/local" element={<OfflineGamePage />} />
         <Route path="/review/offline/:gameId" element={<OfflineReviewPage />} />
         <Route path="/membership" element={<MembershipPage />} />
