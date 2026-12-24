@@ -96,7 +96,7 @@ const SuperBoard = ({ onHoverCell, allBoards, activeBoard, boardWinners, gameWin
 
   return (
     <div className="super-board-container">
-      <div className={`status-bar ${isMyTurn && !gameWinner ? 'status-active' : ''}`}>
+      <div role="status" aria-live="polite" className={`status-bar ${isMyTurn && !gameWinner ? 'status-active' : ''}`}>
         {gameWinner ? (
           <span style={{ color: 'var(--text-1)' }}>
             {gameWinner === 'D' ? 'Draw' : `Winner: ${gameWinner}`}

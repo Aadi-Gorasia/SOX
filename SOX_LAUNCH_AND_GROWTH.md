@@ -22,7 +22,7 @@ Use real screenshots and accurate claims. Computer ratings are estimates; engine
 - [ ] Check that the first screen explains the core rule and leads clearly to play; observe five new players without coaching.
 - [ ] Arrange launch-day coverage for support, moderation, errors and rollback. Resolve launch blockers before sending traffic.
 
-The client tests and build passed during the earlier local check; server output showed passing tests but that run was not observed to completion. These are not proof of a live deployment. Read [deployment requirements](docs/DEPLOYMENT.md) and [readiness evidence](docs/READINESS.md); both contain historical verification and must be revalidated for the current revision. The README and readiness documents disagree on multiplayer persistence, so verify the deployed architecture and update documentation before relying on either description.
+The public frontend was reachable and the backend reported healthy and ready at revision `61b88a4`; the frontend's exact revision and authenticated flows were not independently verified. A local browser check started an offline game and confirmed turn and board routing. Client tests and build passed; a disposable replica-set integration passed, and a 60-second local soak with 20 clients completed 1,769 moves and 33 saved games with no reported errors (move p95 922 ms). This is not hosted or multi-hour capacity evidence. The earlier server suite passed 59 tests, with one timing-sensitive failure in a separate concurrent run that passed when isolated. Read [deployment requirements](docs/DEPLOYMENT.md), [operations checklist](docs/OPERATIONS_CHECKLIST.md) and [readiness evidence](docs/READINESS.md); historical results must be revalidated on each release.
 
 ## 3. Technical operations
 

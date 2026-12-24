@@ -62,3 +62,4 @@
 
 .cell:disabled { cursor: default; }
 .cell:disabled:hover { background: var(--surface); }
+.cell:focus-visible { outline: 3px solid var(--color-info, #1769aa); outline-offset: -3px; z-index: 2; }

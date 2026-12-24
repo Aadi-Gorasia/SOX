@@ -29,5 +29,5 @@ export default function ThemePicker(){
 }
 export function ThemeSwitcher(){
  const dialog=useRef(null);
- return <><button type="button" className="theme-quick-button" onClick={()=>dialog.current.showModal()} aria-label="Open themes">◐ <span>Themes</span></button><dialog className="theme-dialog" ref={dialog} onClick={e=>{if(e.target===dialog.current){const r=dialog.current.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.current.close()}}}><button type="button" className="theme-dialog-close" onClick={()=>dialog.current.close()} aria-label="Close themes">×</button><ThemePicker/></dialog></>;
+ return <><button type="button" className="theme-quick-button" onClick={()=>dialog.current.showModal()} aria-label="Open themes">◐ <span>Themes</span></button><dialog className="theme-dialog" aria-label="Theme customisation" ref={dialog} onClick={e=>{if(e.target===dialog.current){const r=dialog.current.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.current.close()}}}><button type="button" className="theme-dialog-close" onClick={()=>dialog.current.close()} aria-label="Close themes">×</button><ThemePicker/></dialog></>;
 }
