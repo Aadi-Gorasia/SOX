@@ -44,7 +44,7 @@ const HomePage = () => {
         <span className="hp-eyebrow">SOX / Ultimate tic-tac-toe</span>
         <h1>Small boards.<br/>Big decisions.</h1>
         <p className="hp-lead">The square you choose decides where your opponent plays next. Nine boards, two players, and a different game every time.</p>
-        <div className="hp-actions"><Link className="hp-primary" to={primaryPath}>{isAuthenticated ? 'Back to your games' : 'Start playing'} <span aria-hidden="true">↗</span></Link><a className="hp-secondary" href="#rules">Learn the rules</a></div>
+        <div className="hp-actions"><Link className="hp-primary" to={primaryPath}>{isAuthenticated ? 'Back to your games' : 'Start playing'} <span aria-hidden="true">↗</span></Link><Link className="hp-secondary" to="/play/local">Play locally without an account</Link><a className="hp-secondary" href="#rules">Learn the rules</a></div>
         <p className="hp-footnote">Free to play. Ranked matches, friendly games, and computer opponents.</p>
       </div>
       <figure className="hp-demo">
@@ -66,9 +66,9 @@ const HomePage = () => {
       <div className="hp-section-heading"><span className="hp-eyebrow">Find your rhythm</span><h2>A good game deserves a second look.</h2><p>Play at your pace. Then see what you missed.</p></div>
       <div className="hp-paths">{[
         ['/play','01 / Play people','A friend or a fresh challenge','Choose a clock, share a private invite, or find a ranked opponent.'],
-        ['/play/computer','02 / Play a computer','Meet Bob. Work your way up.','Six opponents, adjustable difficulty, and time to think between moves.'],
+        ['/play/computer','02 / Play a computer','Meet Jeff. Work your way up.','Six opponents, adjustable difficulty, and time to think between moves.'],
         ['/games/history','03 / Review and improve','Learn from the moves you made','Replay your games, explore alternatives, and find the turning points.']
-      ].map(([path,label,title,copy]) => <Link key={path} to={isAuthenticated ? path : '/register'}><span className="hp-eyebrow">{label}</span><h3>{title}</h3><p>{copy}</p><span className="hp-path-arrow" aria-hidden="true">↗</span></Link>)}</div>
+      ].map(([path,label,title,copy]) => <Link key={path} to={path}><span className="hp-eyebrow">{label}</span><h3>{title}</h3><p>{copy}</p><span className="hp-path-arrow" aria-hidden="true">↗</span></Link>)}</div>
     </section>
     <section id="rankings" className="hp-section hp-rankings">
       <div className="hp-section-heading"><span className="hp-eyebrow">The players</span><h2>Climbing the board.</h2><p>The current ranked leaderboard.</p></div>

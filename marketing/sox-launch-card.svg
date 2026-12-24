@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">SOX: Nine boards. One game.</title>
+  <desc id="desc">A dark strategy game promotional card featuring a nine-board grid with X and O marks.</desc>
+  <rect width="1200" height="630" fill="#17191c"/>
+  <circle cx="1010" cy="70" r="350" fill="#202821"/>
+  <text x="72" y="105" font-family="Arial,sans-serif" font-size="32" font-weight="700" letter-spacing="6" fill="#a8c775">SOX</text>
+  <text x="72" y="216" font-family="Arial,sans-serif" font-size="62" font-weight="700" fill="#f0eeeb">Nine boards.</text>
+  <text x="72" y="292" font-family="Arial,sans-serif" font-size="62" font-weight="700" fill="#f0eeeb">One game.</text>
+  <text x="72" y="365" font-family="Arial,sans-serif" font-size="26" fill="#bab6b0">Every move sends your opponent</text>
+  <text x="72" y="401" font-family="Arial,sans-serif" font-size="26" fill="#bab6b0">to their next board.</text>
+  <rect x="72" y="472" width="265" height="57" rx="5" fill="#a8c775"/>
+  <text x="104" y="509" font-family="Arial,sans-serif" font-size="21" font-weight="700" fill="#20251b">PLAY SOX</text>
+  <text x="72" y="583" font-family="Arial,sans-serif" font-size="19" fill="#bab6b0">soxc.vercel.app</text>
+  <g transform="translate(748 115)">
+    <rect x="0" y="0" width="390" height="390" rx="6" fill="#526345"/>
+    <g fill="#eeeed2">
+      <rect x="10" y="10" width="116" height="116"/><rect x="137" y="10" width="116" height="116"/><rect x="264" y="10" width="116" height="116"/>
+      <rect x="10" y="137" width="116" height="116"/><rect x="137" y="137" width="116" height="116"/><rect x="264" y="137" width="116" height="116"/>
+      <rect x="10" y="264" width="116" height="116"/><rect x="137" y="264" width="116" height="116"/><rect x="264" y="264" width="116" height="116"/>
+    </g>
+    <g stroke="#526345" stroke-width="2" opacity=".55">
+      <path d="M49 10v116 M87 10v116 M10 49h116 M10 87h116 M176 10v116 M214 10v116 M137 49h116 M137 87h116 M303 10v116 M341 10v116 M264 49h116 M264 87h116"/>
+      <path d="M49 137v116 M87 137v116 M10 176h116 M10 214h116 M176 137v116 M214 137v116 M137 176h116 M137 214h116 M303 137v116 M341 137v116 M264 176h116 M264 214h116"/>
+      <path d="M49 264v116 M87 264v116 M10 303h116 M10 341h116 M176 264v116 M214 264v116 M137 303h116 M137 341h116 M303 264v116 M341 264v116 M264 303h116 M264 341h116"/>
+    </g>
+    <g font-family="Arial,sans-serif" font-size="30" font-weight="700" text-anchor="middle"><text x="29" y="41" fill="#203b52">X</text><text x="195" y="81" fill="#71341d">O</text><text x="323" y="207" fill="#203b52">X</text><text x="69" y="334" fill="#71341d">O</text><text x="233" y="373" fill="#203b52">X</text></g>
+  </g>
+</svg>

@@ -29,7 +29,7 @@ The client tests and build passed during the earlier local check; server output 
 - [ ] Use Node 22.12 or later and the documented MongoDB transaction-capable deployment. Confirm environment settings and provider callbacks with the hosting owner.
 - [ ] Run `npm ci --prefix server`, `npm ci --prefix client`, `npm test --prefix server`, `npm test --prefix client`, and `npm run build --prefix client`.
 - [ ] Run `npm run test:integration --prefix server` and the documented staging soak; record results, environment and limits.
-- [ ] Run dependency audits, triage actionable findings and document accepted risks.
+- [x] Run dependency audits and address reported findings: production server audit found none; client Axios was updated and its full audit reported none. Repeat for each release.
 - [ ] Verify database backups by restoring to an isolated environment; decide retention and access.
 - [ ] Document deployment, rollback, incident response, key rotation and access ownership. Test provider callbacks with real test accounts.
 - [ ] Confirm cookie, CORS and rate-limit behavior on the production domains; verify privacy and account-data handling.
@@ -40,9 +40,9 @@ The client tests and build passed during the earlier local check; server output 
 ## 4. Marketing assets
 
 - [ ] Prepare a recognisable logo and profile image, short description, live link and support contact.
-- [ ] Capture real gameplay screenshots, a clear rules graphic and a 15–30 second introduction.
+- [ ] Capture real gameplay screenshots and a 15–30 second introduction. A shareable rules graphic is prepared in `marketing/`.
 - [ ] Create three vertical videos: a surprising rule, a tactical puzzle and a friend challenge. Add readable captions.
-- [ ] Prepare a founder story, FAQ, creator information and a social preview image. Draft launch and outreach copy is included below.
+- [ ] Prepare a founder story, FAQ and creator information. Draft launch and outreach copy is included below; a launch graphic is prepared in `marketing/`.
 - [ ] Check every screenshot, promise and link against the live product.
 
 Suggested hook: “You know tic-tac-toe. You don't know SOX.” Follow immediately with the actual rule and a play link.
@@ -95,7 +95,7 @@ Suggested hook: “You know tic-tac-toe. You don't know SOX.” Follow immediate
 - [ ] Confirm the correct legal copyright holder and rights to all included code, art, fonts and other assets; contributors retain rights to their own work unless they grant them.
 - [x] Add the MIT software license and contribution terms. Confirm rights to all existing third-party material separately.
 - [ ] Finalize attribution, security reporting and conduct policies and explain contributor license terms. Contribution guidance, issue forms and a pull request template are prepared.
-- [ ] Confirm repository visibility, branch protection and administrator access on GitHub. Never publish secrets or private data.
+- [ ] Confirm branch protection and administrator access on GitHub. The repository's public API is accessible; never publish secrets or private data.
 - [ ] Add good first issues once maintainers can review them; invite contributions with clear scope and acceptance criteria.
 
 ## 10. Decisions and ownership log

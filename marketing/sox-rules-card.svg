@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080" role="img" aria-labelledby="title desc">
+  <title id="title">How SOX works</title>
+  <desc id="desc">Three rules explain how moves send an opponent to a corresponding board.</desc>
+  <rect width="1080" height="1080" fill="#17191c"/>
+  <text x="76" y="104" font-family="Arial,sans-serif" font-size="30" font-weight="700" letter-spacing="6" fill="#a8c775">SOX / THE BASICS</text>
+  <text x="76" y="205" font-family="Arial,sans-serif" font-size="64" font-weight="700" fill="#f0eeeb">Nine boards.</text>
+  <text x="76" y="280" font-family="Arial,sans-serif" font-size="64" font-weight="700" fill="#f0eeeb">One big game.</text>
+  <g font-family="Arial,sans-serif" fill="#f0eeeb">
+    <text x="78" y="390" font-size="29" font-weight="700" fill="#a8c775">01</text>
+    <text x="145" y="390" font-size="29" font-weight="700">Play a square.</text>
+    <text x="145" y="430" font-size="23" fill="#bab6b0">X starts in any of the nine small boards.</text>
+    <text x="78" y="528" font-size="29" font-weight="700" fill="#a8c775">02</text>
+    <text x="145" y="528" font-size="29" font-weight="700">Send your opponent.</text>
+    <text x="145" y="568" font-size="23" fill="#bab6b0">Your square determines their next board.</text>
+    <text x="145" y="603" font-size="23" fill="#bab6b0">If it's closed, they choose any open board.</text>
+    <text x="78" y="701" font-size="29" font-weight="700" fill="#a8c775">03</text>
+    <text x="145" y="701" font-size="29" font-weight="700">Win the big board.</text>
+    <text x="145" y="741" font-size="23" fill="#bab6b0">Claim three small boards in a row.</text>
+  </g>
+  <rect x="76" y="857" width="928" height="2" fill="#42474d"/>
+  <text x="76" y="926" font-family="Arial,sans-serif" font-size="26" font-weight="700" fill="#f0eeeb">Ready to think a move ahead?</text>
+  <text x="76" y="973" font-family="Arial,sans-serif" font-size="23" fill="#a8c775">soxc.vercel.app</text>
+</svg>
