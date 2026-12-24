@@ -4,7 +4,7 @@ Thanks for helping improve SOX. Bug reports, accessibility feedback, ideas, and 
 
 ## Before contributing
 
-The repository currently has no project-wide license file. The owner is deciding licensing and contribution terms; ask a maintainer if you need clarity about permission to reuse or submit material. Do not submit code, artwork, fonts, data, or other material unless you have the right to share it. Third-party dependencies and assets may have their own licenses. A pull request does not transfer ownership by itself.
+SOX is distributed under the [MIT License](LICENSE). By submitting a contribution, you agree to license your contribution under the same terms. Submit only material you have the right to share. Third-party dependencies and assets may have their own licenses. A pull request does not transfer copyright ownership by itself.
 
 ## Set up locally
 

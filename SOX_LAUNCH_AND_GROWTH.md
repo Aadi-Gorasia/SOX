@@ -93,12 +93,14 @@ Suggested hook: “You know tic-tac-toe. You don't know SOX.” Follow immediate
 ## 9. Ownership and contribution decisions
 
 - [ ] Confirm the correct legal copyright holder and rights to all included code, art, fonts and other assets; contributors retain rights to their own work unless they grant them.
-- [ ] Select and add an appropriate software license. A public repository without a license does not grant broad reuse rights.
+- [x] Add the MIT software license and contribution terms. Confirm rights to all existing third-party material separately.
 - [ ] Finalize attribution, security reporting and conduct policies and explain contributor license terms. Contribution guidance, issue forms and a pull request template are prepared.
 - [ ] Confirm repository visibility, branch protection and administrator access on GitHub. Never publish secrets or private data.
 - [ ] Add good first issues once maintainers can review them; invite contributions with clear scope and acceptance criteria.
 
 ## 10. Decisions and ownership log
+
+**Marketing lead: SOX owner (Aadi).** The lead chooses the channels and schedule, approves messaging, posts from SOX accounts, responds to the community and reviews the weekly results. Codex can prepare drafts, creative briefs and checklists when asked; it does not independently manage accounts or post. A trusted collaborator can take over specific responsibilities if Aadi assigns them.
 
 Record the release date, deployment owner, support contact, license decision, copyright holder, launch channels, test evidence and remaining blockers here as they are confirmed. Avoid marking an item complete without evidence.
 
