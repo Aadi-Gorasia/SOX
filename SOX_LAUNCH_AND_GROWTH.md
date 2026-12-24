@@ -107,7 +107,7 @@ Record the release date, deployment owner, support contact, license decision, co
 
 ## 11. Ready-to-adapt launch copy
 
-These are drafts for review, not published posts. Replace the link only after verifying the live deployment and avoid claiming that unverified features work. Current README lists https://soxc.vercel.app; its current deployment has not been verified in this work.
+These are drafts for review, not published posts. The public URL is https://soxc.vercel.app; check the live experience again immediately before posting. SOX remains a beta until the remaining launch checks are complete.
 
 ### Short profile description
 
@@ -115,13 +115,13 @@ SOX is Ultimate Tic-Tac-Toe: nine boards, one match, and every move sends your o
 
 ### Launch post
 
-SOX is here: tic-tac-toe with nine connected boards and a twist. The square you choose decides which board your opponent plays on next.
+I've been building SOX, a strategy game based on Ultimate Tic-Tac-Toe. There are nine connected boards, and the square you choose decides which board your opponent plays on next.
 
-Challenge a friend, try an opponent, or explore the strategy one move at a time. Play at [verified SOX link] and tell me which rule or moment surprised you most.
+Try a match at https://soxc.vercel.app and tell me: did the routing rule make sense in your first game? Honest feedback will help me improve it.
 
 ### Personal playtest invitation
 
-Hey! I've been building SOX, a strategy game based on Ultimate Tic-Tac-Toe. Would you try a game at [verified SOX link] and tell me where the rules or controls feel confusing? Honest feedback would help a lot.
+Hey! I've been building SOX, a strategy game based on Ultimate Tic-Tac-Toe. Would you try a game at https://soxc.vercel.app and tell me where the rules or controls feel confusing? Honest feedback would help a lot.
 
 ### Creator introduction
 
@@ -129,7 +129,7 @@ Hi [name], I enjoyed your [specific video or stream]. I'm building SOX, a strate
 
 ### Product page description
 
-Nine boards. One game. SOX turns Ultimate Tic-Tac-Toe into a browser game: claim small boards to win the larger board, while each square you choose determines where your opponent plays next. Try it with a friend or practise against a computer opponent. [Verified SOX link]
+Nine boards. One game. SOX turns Ultimate Tic-Tac-Toe into a browser game: claim small boards to win the larger board, while each square you choose determines where your opponent plays next. Try it with a friend or practise against a computer opponent. https://soxc.vercel.app
 
 ### First comment
 
@@ -156,3 +156,68 @@ I built SOX because I wanted a familiar game to reveal a deeper layer of strateg
 | 7 | Player-feedback update | Share the next play session |
 
 Adapt cadence to available time. Don't represent drafts, example results or unverified features as live. For outreach, check each community's promotion rules and don't send bulk unsolicited messages.
+
+## 13. First campaign: invite people to play
+
+Start with a small beta invitation while the outstanding account, device and operational checks are completed. The aim is to learn whether people understand their first game and return for another; do not claim a fully verified launch.
+
+**Primary audience:** people who enjoy quick strategy games and challenging friends. **Primary call to action:** try a game at https://soxc.vercel.app. **Feedback question:** “What confused you during your first game?”
+
+### Ready-to-post caption: introduction
+
+Tic-tac-toe, but every move changes where your opponent plays next.
+
+I've been building SOX, a nine-board strategy game. Win three small boards in a row to take the match—but pay attention to the square you choose, because it sends your opponent to their next board.
+
+Try it: https://soxc.vercel.app
+
+I'd love honest feedback: what made sense immediately, and what should I explain better?
+
+Suggested visual: `marketing/sox-launch-card.png`. Its board is illustrative, not a game position.
+
+### Ready-to-post caption: rules
+
+SOX in three steps:
+
+1. Play a square in an open board.
+2. That square sends your opponent to the matching board.
+3. Claim three small boards in a row to win the big board.
+
+If the destination board is already closed, your opponent can choose any open board. Try it at https://soxc.vercel.app
+
+Suggested visual: `marketing/sox-rules-card.png`.
+
+### Ready-to-post caption: challenge
+
+Think tic-tac-toe is simple? Try planning your move *and* where it sends your opponent.
+
+Challenge someone to a game of SOX: https://soxc.vercel.app
+
+After you've played, tell me which move changed the game.
+
+### A 20-second demo to record
+
+Record actual gameplay in a vertical screen recording; crop tightly enough to read the board. Do not add music unless you have the rights to use it.
+
+| Time | Show | On-screen text |
+| --- | --- | --- |
+| 0–3 s | A real SOX board before a move | “Tic-tac-toe has a twist.” |
+| 3–8 s | Select the centre square of an open small board | “Your square chooses their next board.” |
+| 8–13 s | Highlight the centre small board and show the opponent's legal reply | “They play in the matching board.” |
+| 13–17 s | Show the larger board and the goal | “Claim three boards in a row to win.” |
+| 17–20 s | Show the SOX name and URL | “Try SOX: soxc.vercel.app” |
+
+Use a legal move sequence recorded from the actual game. Keep captions away from platform controls; check that all text is readable on a phone. Export a copy without a platform watermark if your editor allows it.
+
+### First-week actions
+
+- [ ] Invite five people individually, ask them to play without coaching, and record their permission before sharing any gameplay.
+- [ ] Post the introduction caption and launch card on the account you choose.
+- [ ] Record and post the rule demo as a Reel and Short.
+- [ ] Post the rules card and challenge caption on separate days.
+- [ ] Reply to questions and log recurring problems; do not argue with feedback.
+- [ ] Ask a relevant community's moderators before sharing a challenge where its rules are unclear.
+- [ ] Review visits, finished games and repeat games if reliable analytics exist; otherwise record what is actually observable rather than inventing numbers.
+- [ ] After a week, repeat whichever format brought people who completed games, and improve the clearest point of confusion.
+
+Do not use these drafts as proof that an event happened, a creator endorsed SOX, or players achieved a result. Nothing has been published by this plan.
