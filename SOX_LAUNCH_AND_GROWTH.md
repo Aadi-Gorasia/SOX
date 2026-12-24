@@ -14,6 +14,7 @@ Use real screenshots and accurate claims. Computer ratings are estimates; engine
 - [ ] Confirm production database, secrets, HTTPS origins, API and socket configuration, backups and restore procedure. Never put credentials in the repository.
 - [ ] Check `/ready`, monitoring, logs, uptime alerts and an incident contact.
 - [ ] Test registration, login, logout and configured OAuth providers; don't promise password recovery or email verification without verifying they exist.
+- [ ] Resolve and test simultaneous refreshes across multiple tabs; one tab can lose its session during refresh token rotation. Verify cross-site cookies on real browsers, especially Safari.
 - [ ] Play complete online, private and computer games on desktop and mobile; test reconnect, clocks, draw, resignation and saved results with two accounts.
 - [ ] Check offline game clocks and replay, puzzle modes, review and daily quota, themes, bot personalities, tournament progression and account settings.
 - [ ] Check navigation, custom 404, favicon, terms, cookie policy, privacy information, support contact and social-link previews.

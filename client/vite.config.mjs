@@ -7,6 +7,9 @@ export default defineConfig(({mode})=>{
   define:{'process.env.REACT_APP_API_URL':JSON.stringify(env.REACT_APP_API_URL||''),
    'process.env.REACT_APP_SOCKET_URL':JSON.stringify(env.REACT_APP_SOCKET_URL||''),
    'process.env.REACT_APP_VERSION':JSON.stringify(env.REACT_APP_VERSION||'1.0.0')},
+  // Source files use JSX in .js files. The dependency scanner runs before
+  // the normal source transform, so it must parse those files as JSX too.
+  optimizeDeps:{rolldownOptions:{moduleTypes:{'.js':'jsx'}}},
   server:{proxy:{'/api':'http://localhost:5001','/socket.io':{target:'http://localhost:5001',ws:true}}},
   build:{outDir:'build'},
   test:{environment:'jsdom',globals:true,setupFiles:['./src/setupTests.js'],include:['src/**/*.test.{js,jsx}']}

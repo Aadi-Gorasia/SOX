@@ -1,14 +1,21 @@
 // client/src/context/AuthContext.js
-import React, { createContext, useState, useEffect } from 'react';
+import React, { createContext, useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 
 const AuthContext = createContext();
+let initialRefresh = null;
+function restoreSession(api) {
+  if (!initialRefresh) initialRefresh = axios.post(`${api}/api/auth/refresh`, {}, { withCredentials: true }).finally(() => { initialRefresh = null; });
+  return initialRefresh;
+}
 
 const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(null);
   const [user, setUser] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
+  const restoreAllowed = useRef(true);
+  const sessionGeneration = useRef(0);
 
   const API = process.env.REACT_APP_API_URL || '';
   const applyToken = value => {
@@ -23,14 +30,20 @@ const AuthProvider = ({ children }) => {
       try {
         let activeToken = token;
         if (!activeToken) {
-          const refresh = await axios.post(`${API}/api/auth/refresh`, {}, { withCredentials: true });
+          // OAuth returns an access token in the fragment. Rotating its session
+          // before the callback reads it would invalidate that token.
+          if (!restoreAllowed.current || (window.location.pathname === '/auth/callback' && new URLSearchParams(window.location.hash.slice(1)).has('token'))) {
+            if (active) setLoading(false);
+            return;
+          }
+          const refresh = await restoreSession(API);
           activeToken = refresh.data.token;
-          if (active) applyToken(activeToken);
+          if (active) { restoreAllowed.current = false; applyToken(activeToken); }
         }
         const res = await axios.get(`${API}/api/auth`, { headers: { 'x-auth-token': activeToken }, withCredentials: true });
         if (active) { setUser(res.data); setIsAuthenticated(true); }
       } catch {
-        if (active) { applyToken(null); setUser(null); setIsAuthenticated(false); }
+        if (active) { restoreAllowed.current = false; applyToken(null); setUser(null); setIsAuthenticated(false); }
       } finally { if (active) setLoading(false); }
     };
     loadUser();
@@ -40,15 +53,18 @@ const AuthProvider = ({ children }) => {
   useEffect(() => {
     if (!token) return undefined;
     const timer = setInterval(async () => {
-      try { const response = await axios.post(`${API}/api/auth/refresh`, {}, { withCredentials: true }); applyToken(response.data.token); }
-      catch { applyToken(null); setUser(null); setIsAuthenticated(false); }
+      const generation = sessionGeneration.current;
+      try { const response = await axios.post(`${API}/api/auth/refresh`, {}, { withCredentials: true }); if (generation === sessionGeneration.current) applyToken(response.data.token); }
+      catch { if (generation === sessionGeneration.current) { applyToken(null); setUser(null); setIsAuthenticated(false); } }
     }, 12 * 60 * 1000);
     return () => clearInterval(timer);
   }, [token, API]);
 
   const login = async (formData) => {
     try {
-      const res = await axios.post(`${process.env.REACT_APP_API_URL}/api/users/login`, formData);
+      const res = await axios.post(`${API}/api/users/login`, formData, { withCredentials: true });
+      sessionGeneration.current++;
+      restoreAllowed.current = false;
       applyToken(res.data.token);
       return { success: true };
     } catch (err) {
@@ -58,11 +74,15 @@ const AuthProvider = ({ children }) => {
 
   const completeOAuthLogin = (oauthToken) => {
     if (!oauthToken) return false;
+    sessionGeneration.current++;
+    restoreAllowed.current = false;
     applyToken(oauthToken);
     return true;
   };
 
   const logout = async () => {
+    restoreAllowed.current = false;
+    sessionGeneration.current++;
     try { await axios.post(`${API}/api/auth/logout`, {}, { headers: token ? { 'x-auth-token': token } : {}, withCredentials: true }); } catch {}
     applyToken(null);
     setUser(null);

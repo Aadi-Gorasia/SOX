@@ -315,7 +315,7 @@ Deploy the client and server as separate services:
    `OAUTH_REDIRECT_BASE_URL` plus any OAuth provider callback URLs if social
    sign-in is enabled.
 4. Ensure the backend supports persistent WebSocket connections for Socket.IO.
-   Run a single backend instance until shared durable match state is implemented.
+   Use the transaction-capable shared database and compatible backend versions as described in [deployment requirements](docs/DEPLOYMENT.md).
 5. Check `/ready`, open the frontend, and test sign-in, a computer game, a private
    match with a second account, and game review. Test provider callbacks separately
    if enabling social sign-in.
@@ -326,9 +326,9 @@ checks. `/health` can report a live process while MongoDB is disconnected; use
 and redeploying the frontend.
 
 Current hosting uses Vercel for the frontend and Render for the backend. A normal
-player network reconnect can recover a live game while the same backend process
-continues running. A backend restart or deployment is different and can lose
-unfinished multiplayer games; plan deployments accordingly.
+player network reconnect can recover a live game. The durable coordinator is
+designed to preserve live state across backend restarts; verify recovery in the
+actual hosting environment and follow the coordinated deployment instructions.
 
 ## Verification and release limits
 
@@ -361,7 +361,7 @@ See [READINESS.md](docs/READINESS.md) for the full evidence and limitations.
 | API exits during startup | Set `MONGO_URI` and `JWT_SECRET`; confirm MongoDB access and credentials. |
 | Frontend cannot reach the API | Set both client URLs, restart/rebuild the client, and allow its exact origin in `FRONTEND_URL`. |
 | Game says reconnecting | Check backend availability and WebSocket/proxy support. Moves stay paused until fresh state arrives. |
-| A live game disappears after deployment | Live state is currently in memory; backend restart recovery is not implemented. |
+| A live game disappears after deployment | Check database connectivity, coordinator logs and compatible backend versions; preserve backups before recovery. |
 | Computer or review is temporarily busy | Analysis uses a bounded worker queue. Retry; computer games retain their saved position. |
 | Social sign-in fails | Verify provider credentials and registered API callback URLs. The first frontend origin is the return destination. |
 | Theme sync fails | The local choice remains on the device; use the retry control once the API is available. |

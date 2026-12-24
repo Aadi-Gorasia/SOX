@@ -26,16 +26,19 @@ async function createSession(res, userId) {
 async function rotateSession(req, res) {
   const refresh = req.cookies?.[REFRESH_COOKIE];
   if (!refresh) return null;
-  const session = await Session.findOne({ refreshTokenHash: hash(refresh), revokedAt: null, expiresAt: { $gt: new Date() } });
+  const session = await Session.findOneAndUpdate({ refreshTokenHash: hash(refresh), revokedAt: null, expiresAt: { $gt: new Date() } }, { $set: { revokedAt: new Date() } });
   if (!session) return null;
-  session.revokedAt = new Date();
-  await session.save();
   return createSession(res, session.user);
+}
+
+async function revokeRefreshSession(req) {
+  const refresh = req.cookies?.[REFRESH_COOKIE];
+  if (refresh) await Session.updateOne({ refreshTokenHash: hash(refresh), revokedAt: null }, { $set: { revokedAt: new Date() } });
 }
 
 async function revokeSession(sessionId) {
   if (sessionId) await Session.updateOne({ _id: sessionId, revokedAt: null }, { $set: { revokedAt: new Date() } });
 }
 
-function clearSessionCookie(res) { res.clearCookie(REFRESH_COOKIE, cookieOptions()); }
-module.exports = { createSession, rotateSession, revokeSession, clearSessionCookie, accessToken };
+function clearSessionCookie(res) { const { maxAge, ...options } = cookieOptions(); res.clearCookie(REFRESH_COOKIE, options); }
+module.exports = { createSession, rotateSession, revokeSession, revokeRefreshSession, clearSessionCookie, accessToken };

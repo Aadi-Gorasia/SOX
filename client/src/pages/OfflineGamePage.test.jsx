@@ -27,4 +27,23 @@ describe('offline clock', () => {
   expect(screen.getByText('O wins on time')).toBeInTheDocument();
   expect(screen.getByText(/0 moves/)).toBeInTheDocument();
  });
+ it('lets players revisit a completed local game after starting a new match', () => {
+  render(<MemoryRouter><OfflineGamePage /></MemoryRouter>);
+  fireEvent.change(screen.getByLabelText('Time control'), { target: { value: '0' } });
+  fireEvent.click(screen.getByText('Start match'));
+  act(() => vi.advanceTimersByTime(60000));
+  expect(screen.getByText('Review this game')).toBeInTheDocument();
+  fireEvent.click(screen.getByText('New local match'));
+  expect(screen.getByRole('heading', { name: 'Recent local games' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /O won · 0 moves/ })).toHaveAttribute('href', expect.stringContaining('/review/offline/'));
+ });
+ it('reports storage failures instead of crashing or claiming a match was saved', () => {
+  localStorage.setItem('sox-offline-games', '{invalid');
+  render(<MemoryRouter><OfflineGamePage /></MemoryRouter>);
+  fireEvent.change(screen.getByLabelText('Time control'), { target: { value: '0' } });
+  fireEvent.click(screen.getByText('Start match'));
+  act(() => vi.advanceTimersByTime(60000));
+  expect(screen.getByRole('alert')).toHaveTextContent('could not be saved');
+  expect(screen.queryByText('Review this game')).not.toBeInTheDocument();
+ });
 });

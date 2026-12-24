@@ -5,7 +5,7 @@ const router = express.Router();
 const authMiddleware = require('../middleware/auth');
 const User = require('../models/User');
 const OAuthAttempt = require('../models/OAuthAttempt');
-const { createSession, rotateSession, revokeSession, clearSessionCookie } = require('../services/sessionService');
+const { createSession, rotateSession, revokeRefreshSession, clearSessionCookie } = require('../services/sessionService');
 const { authLimiter } = require('../middleware/rateLimits');
 
 const PROVIDERS = {
@@ -133,10 +133,9 @@ router.post('/refresh', authLimiter, async (req, res) => {
   } catch (error) { return res.status(401).json({ msg: 'Session expired. Please sign in again.' }); }
 });
 
-router.post('/logout', authMiddleware, async (req, res) => {
-  await revokeSession(req.sessionId);
-  clearSessionCookie(res);
-  res.status(204).end();
+router.post('/logout', async (req, res) => {
+  try { await revokeRefreshSession(req); clearSessionCookie(res); res.status(204).end(); }
+  catch (error) { res.status(503).json({ msg: 'Unable to sign out. Please try again.' }); }
 });
 
 router.get('/:provider', authLimiter, async (req, res) => {

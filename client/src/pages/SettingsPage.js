@@ -138,7 +138,7 @@ function SettingsPage() {
             <SettingsSection title="Account" description="Manage your account identity and sign-in.">
               <form className="settings-identity-form" onSubmit={saveIdentity}>
                 <label className="settings-field"><span>Username</span><input name="username" defaultValue={user?.username || ''} minLength="3" required /></label>
-                <label className="settings-field"><span>New password</span><input name="password" type="password" minLength="6" placeholder="Leave blank to keep current" /></label>
+                <label className="settings-field"><span>New password</span><input name="password" type="password" minLength="10" placeholder="Leave blank to keep current" /></label>
                 <p className="settings-note">Member since {user?.date ? new Date(user.date).toLocaleDateString() : '—'}</p>
                 <button className="settings-button" type="submit">Save account</button>
               </form>

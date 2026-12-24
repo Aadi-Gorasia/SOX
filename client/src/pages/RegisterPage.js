@@ -95,7 +95,7 @@ const RegisterPage = () => {
           <div className="auth-input-group">
             <label htmlFor="auth-password">Password</label>
             <input
-              type="password" name="password" id="auth-password" autoComplete="new-password" minLength={6} placeholder="Min. 6 characters"
+              type="password" name="password" id="auth-password" autoComplete="new-password" minLength={10} placeholder="Min. 10 characters"
               onChange={(e) => setFormData({...formData, password: e.target.value})} required
             />
           </div>
