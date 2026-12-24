@@ -4,8 +4,15 @@ import axios from 'axios';
 
 const AuthContext = createContext();
 let initialRefresh = null;
+function withSessionLock(run) {
+  return navigator.locks?.request ? navigator.locks.request('sox-session-refresh', run) : run();
+}
+function refreshSession(api, current = () => true) {
+  // Cookie rotation is serialized across same-origin tabs where Web Locks exists.
+  return withSessionLock(() => current() ? axios.post(`${api}/api/auth/refresh`, {}, { withCredentials: true }) : null);
+}
 function restoreSession(api) {
-  if (!initialRefresh) initialRefresh = axios.post(`${api}/api/auth/refresh`, {}, { withCredentials: true }).finally(() => { initialRefresh = null; });
+  if (!initialRefresh) initialRefresh = refreshSession(api).finally(() => { initialRefresh = null; });
   return initialRefresh;
 }
 
@@ -54,7 +61,7 @@ const AuthProvider = ({ children }) => {
     if (!token) return undefined;
     const timer = setInterval(async () => {
       const generation = sessionGeneration.current;
-      try { const response = await axios.post(`${API}/api/auth/refresh`, {}, { withCredentials: true }); if (generation === sessionGeneration.current) applyToken(response.data.token); }
+      try { const response = await refreshSession(API, () => generation === sessionGeneration.current); if (response && generation === sessionGeneration.current) applyToken(response.data.token); }
       catch { if (generation === sessionGeneration.current) { applyToken(null); setUser(null); setIsAuthenticated(false); } }
     }, 12 * 60 * 1000);
     return () => clearInterval(timer);
@@ -83,7 +90,7 @@ const AuthProvider = ({ children }) => {
   const logout = async () => {
     restoreAllowed.current = false;
     sessionGeneration.current++;
-    try { await axios.post(`${API}/api/auth/logout`, {}, { headers: token ? { 'x-auth-token': token } : {}, withCredentials: true }); } catch {}
+    try { await withSessionLock(() => axios.post(`${API}/api/auth/logout`, {}, { headers: token ? { 'x-auth-token': token } : {}, withCredentials: true })); } catch {}
     applyToken(null);
     setUser(null);
     setIsAuthenticated(false);
@@ -96,4 +103,4 @@ const AuthProvider = ({ children }) => {
   );
 };
 
-export { AuthProvider, AuthContext };
+export { AuthProvider, AuthContext, refreshSession };

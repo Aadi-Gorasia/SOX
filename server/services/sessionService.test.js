@@ -7,13 +7,12 @@ const Session = require('../models/Session');
 const { rotateSession, revokeRefreshSession, clearSessionCookie } = require('./sessionService');
 
 test('a refresh token is consumed atomically and cannot be reused', async t => {
- const originalUpdate = Session.findOneAndUpdate, originalCreate = Session.create, oldSecret = process.env.JWT_SECRET;
+ const originalUpdate = Session.findOneAndUpdate, oldSecret = process.env.JWT_SECRET;
  process.env.JWT_SECRET = 'test-session-secret'; let used = false;
- Session.findOneAndUpdate = async query => { assert.equal(query.refreshTokenHash, crypto.createHash('sha256').update('old-refresh').digest('hex')); if (used) return null; used = true; return { user: '000000000000000000000001' }; };
- Session.create = async () => ({ _id: '000000000000000000000002' });
- t.after(() => { Session.findOneAndUpdate = originalUpdate; Session.create = originalCreate; if (oldSecret === undefined) delete process.env.JWT_SECRET; else process.env.JWT_SECRET = oldSecret; });
- const response = { cookie: () => {} }, req = { cookies: { sox_refresh: 'old-refresh' } };
- assert.ok((await rotateSession(req, response)).token);
+ Session.findOneAndUpdate = async (query, update) => { assert.equal(query.refreshTokenHash, crypto.createHash('sha256').update('old-refresh').digest('hex')); if (used) return null; used = true; assert.notEqual(update.$set.refreshTokenHash, query.refreshTokenHash); return { user: '000000000000000000000001', _id: '000000000000000000000002' }; };
+ t.after(() => { Session.findOneAndUpdate = originalUpdate; if (oldSecret === undefined) delete process.env.JWT_SECRET; else process.env.JWT_SECRET = oldSecret; });
+ let replacement; const response = { cookie: (name, value) => { replacement = value; } }, req = { cookies: { sox_refresh: 'old-refresh' } };
+ const first = await rotateSession(req, response); assert.ok(first.token); assert.ok(replacement); assert.equal(first.session._id, '000000000000000000000002');
  assert.equal(await rotateSession(req, response), null);
 });
 

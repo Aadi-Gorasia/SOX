@@ -2,7 +2,7 @@ import React, { StrictMode, useContext } from 'react';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import axios from 'axios';
-import { AuthContext, AuthProvider } from './AuthContext';
+import { AuthContext, AuthProvider, refreshSession } from './AuthContext';
 
 vi.mock('axios', () => ({ default: { defaults: { headers: { common: {} } }, post: vi.fn(), get: vi.fn() } }));
 function Status() { const { token, loading, logout } = useContext(AuthContext); return <><span>{loading ? 'loading' : token || 'signed out'}</span><button onClick={logout}>Log out</button></>; }
@@ -23,4 +23,15 @@ test('OAuth callback does not rotate the session before consuming its token', as
   render(<AuthProvider><Status /></AuthProvider>);
   await screen.findByText('signed out');
   expect(axios.post).not.toHaveBeenCalled();
+});
+
+test('refresh requests use the same cross-tab lock before reading the cookie', async () => {
+  const request = vi.fn((name, callback) => callback());
+  Object.defineProperty(navigator, 'locks', { value: { request }, configurable: true });
+  axios.post.mockResolvedValue({ data: { token: 'fresh' } });
+  try {
+    await refreshSession('https://example.test');
+    expect(request).toHaveBeenCalledWith('sox-session-refresh', expect.any(Function));
+    expect(axios.post).toHaveBeenCalledWith('https://example.test/api/auth/refresh', {}, { withCredentials: true });
+  } finally { delete navigator.locks; }
 });

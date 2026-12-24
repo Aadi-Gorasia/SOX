@@ -26,9 +26,11 @@ async function createSession(res, userId) {
 async function rotateSession(req, res) {
   const refresh = req.cookies?.[REFRESH_COOKIE];
   if (!refresh) return null;
-  const session = await Session.findOneAndUpdate({ refreshTokenHash: hash(refresh), revokedAt: null, expiresAt: { $gt: new Date() } }, { $set: { revokedAt: new Date() } });
+  const replacement = crypto.randomBytes(48).toString('base64url');
+  const session = await Session.findOneAndUpdate({ refreshTokenHash: hash(refresh), revokedAt: null, expiresAt: { $gt: new Date() } }, { $set: { refreshTokenHash: hash(replacement), expiresAt: new Date(Date.now() + REFRESH_TTL_MS), lastUsedAt: new Date() } }, { new: true });
   if (!session) return null;
-  return createSession(res, session.user);
+  res.cookie(REFRESH_COOKIE, replacement, cookieOptions());
+  return { token: accessToken(session.user, session._id), session };
 }
 
 async function revokeRefreshSession(req) {
