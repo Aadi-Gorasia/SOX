@@ -2,6 +2,9 @@
 
 Working plan for the SOX owner and contributors. Checkboxes are tasks, not claims that work has been verified. The product is currently described as a beta; validate the live release before announcing availability.
 
+For the 90-day marketing strategy, funnel targets and channel plan, see
+[SOX_MARKETING_PLAN.md](SOX_MARKETING_PLAN.md).
+
 ## 1. Product and positioning
 
 **SOX is Ultimate Tic-Tac-Toe: nine small boards form one larger match, and each move sends the opponent to a corresponding board.** Suggested message: “Tic-tac-toe, but every move changes where your opponent can play.” The primary audience is friends who enjoy quick competition, followed by puzzle and strategy players. Invite players to play a first match, finish it and challenge a friend.
