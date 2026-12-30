@@ -53,7 +53,7 @@ const VictoryLine = ({ lineIndex, winner, animate }) => {
   );
 };
 
-const SuperBoard = ({ onHoverCell, allBoards, activeBoard, boardWinners, gameWinner, isMyTurn, gameId, onPlay }) => {
+const SuperBoard = ({ onHoverCell, allBoards, activeBoard, boardWinners, gameWinner, isMyTurn, gameId, onPlay, highlightedMove, destinationBoard, statusText }) => {
   const socket = useSocket();
   const { preferences } = useContext(ThemeContext);
 
@@ -84,6 +84,8 @@ const SuperBoard = ({ onHoverCell, allBoards, activeBoard, boardWinners, gameWin
       <Board
         key={i}
         sector={i}
+        highlightedCell={Number.isInteger(highlightedMove) && Math.floor(highlightedMove / 9) === i ? highlightedMove % 9 : null}
+        isDestination={destinationBoard === i}
         onHoverCell={onHoverCell}
         winner={boardWinners[i]}
         squares={allBoards[i]}
@@ -97,7 +99,7 @@ const SuperBoard = ({ onHoverCell, allBoards, activeBoard, boardWinners, gameWin
   return (
     <div className="super-board-container">
       <div role="status" aria-live="polite" className={`status-bar ${isMyTurn && !gameWinner ? 'status-active' : ''}`}>
-        {gameWinner ? (
+        {statusText ? <span>{statusText}</span> : gameWinner ? (
           <span style={{ color: 'var(--text-1)' }}>
             {gameWinner === 'D' ? 'Draw' : `Winner: ${gameWinner}`}
           </span>

@@ -3,10 +3,11 @@ import React from 'react';
 import GameMark from './GameMark';
 import './Cell.css';
 
-const Cell = ({ value, onCellClick, isActive, label, onHover }) => {
+const Cell = ({ value, onCellClick, isActive, label, onHover, highlighted }) => {
   const cellClasses =[
     'cell',
-    isActive && !value ? 'cell-active' : ''
+    isActive && !value ? 'cell-active' : '',
+    highlighted ? 'puzzle-played-cell' : ''
   ].filter(Boolean).join(' ');
 
   return (

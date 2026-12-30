@@ -119,6 +119,8 @@ router.post('/puzzle/infinite-submit', authMiddleware, engineLimiter, async (req
     if (!user) return res.status(404).json({ msg: 'User not found' });
     const competitiveRating = user.elo || 1200;
     const result = await checkPuzzleAnswer(position, answer, competitiveRating);
+    if (result.invalid) return res.status(400).json({ msg: 'That move is not legal in this position.' });
+    if (result.analysisComplete === false) return res.status(503).json({ msg: 'The engine could not finish its analysis. Please try again.' });
     const isCorrect = result.correct;
     const oldRating = user.puzzleRating || 1200;
     const expectedScore = 1 / (1 + Math.pow(10, (competitiveRating - oldRating) / 400));
@@ -132,7 +134,10 @@ router.post('/puzzle/infinite-submit', authMiddleware, engineLimiter, async (req
       newRating: user.puzzleRating,
       delta: mode === 'rated' ? ratingDelta : null,
       bestMove: result.bestMove,
-      theme: result.theme
+      theme: result.theme,
+      played: result.played,
+      best: result.best,
+      searchDepth: result.searchDepth
     });
   } catch (err) {
     console.error('[Puzzle Submission Pipeline Error]:', err.message);
@@ -152,6 +157,8 @@ router.post('/puzzle/check', authMiddleware, engineLimiter, async (req, res) => 
       return res.status(400).json({ msg: 'A valid position and move are required' });
     }
     const result = await checkPuzzleAnswer(position, answer, 3500);
+    if (result.invalid) return res.status(400).json({ msg: 'That move is not legal in this position.' });
+    if (result.analysisComplete === false) return res.status(503).json({ msg: 'The engine could not finish its analysis. Please try again.' });
     res.json(result);
   } catch (err) {
     console.error('[Manual Check Endpoint Trap Failure]:', err.message);

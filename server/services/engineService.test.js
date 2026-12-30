@@ -27,6 +27,10 @@ test('puzzle answers must be legal top-scoring moves', async () => {
   const incorrect = await checkPuzzleAnswer([], 80);
 
   assert.equal(correct.correct, true);
+  assert.equal(correct.analysisComplete, true);
+  assert.equal(correct.played.move, evaluation.bestMove);
+  assert.equal(correct.best.move, correct.bestMove);
+  assert.equal(typeof correct.best.allowsMacroWin, 'boolean');
   assert.equal(incorrect.correct, false);
   assert.ok(evaluation.acceptableMoves.includes(evaluation.bestMove));
 });
@@ -34,11 +38,13 @@ test('puzzle answers must be legal top-scoring moves', async () => {
 test('invalid move histories and out-of-range answers are rejected', async () => {
   const invalidPosition = await checkPuzzleAnswer([0, 0], 1);
   const invalidAnswer = await checkPuzzleAnswer([], 81);
+  const illegalAnswer = await checkPuzzleAnswer([40], 0);
 
   assert.equal(invalidPosition.correct, false);
   assert.equal(invalidPosition.bestMove, -1);
   assert.equal(invalidAnswer.correct, false);
   assert.equal(invalidAnswer.bestMove, -1);
+  assert.equal(illegalAnswer.invalid, true);
 });
 
 test('review annotations and summary fields survive game schema serialization', async () => {

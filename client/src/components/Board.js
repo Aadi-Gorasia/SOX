@@ -4,7 +4,7 @@ import GameMark from './GameMark';
 import Cell from './Cell';
 import './Board.css';
 
-const Board = ({ winner, squares, onPlay, isTurn, isTarget, sector, onHoverCell }) => {
+const Board = ({ winner, squares, onPlay, isTurn, isTarget, sector, onHoverCell, highlightedCell, isDestination }) => {
   const handleCellClick = (cellIndex) => {
     if (!isTurn || !isTarget || winner || squares[cellIndex]) return;
     onPlay(cellIndex);
@@ -14,7 +14,8 @@ const Board = ({ winner, squares, onPlay, isTurn, isTarget, sector, onHoverCell 
   const containerClasses =[
     'board-container',
     isTarget ? (isTurn ? 'is-active-target' : 'is-opponent-target') : 'not-playable',
-    winner ? 'won-board' : ''
+    winner ? 'won-board' : '',
+    isDestination ? 'puzzle-destination' : ''
   ].filter(Boolean).join(' ');
 
   return (
@@ -28,12 +29,16 @@ const Board = ({ winner, squares, onPlay, isTurn, isTarget, sector, onHoverCell 
           )}
         </div>
       )}
+      {winner && Number.isInteger(highlightedCell) && (
+        <span className="puzzle-won-move" aria-hidden="true" style={{ left: `${(highlightedCell % 3) * 33.333}%`, top: `${Math.floor(highlightedCell / 3) * 33.333}%` }} />
+      )}
 
       <div className="board">
         {squares.map((mark, i) => (
           <Cell
             key={i}
             value={mark}
+            highlighted={highlightedCell === i}
             label={`Board ${sector + 1}, square ${i + 1}`}
             onHover={active => onHoverCell?.(active ? sector : null, active ? i : null)}
             onCellClick={() => handleCellClick(i)}

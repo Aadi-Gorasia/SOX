@@ -231,13 +231,26 @@ async function checkPuzzleAnswer(position = [], answer = -1, rating = 1500) {
     return { correct: false, bestMove: -1, score: 0 };
   }
 
+  const state = deriveState(position);
+  if (!state || !legalMoves(state).includes(answer)) {
+    return { correct: false, bestMove: -1, score: 0, invalid: true };
+  }
   const evaluation = await getBestMove(position, rating);
+  if (!evaluation.analysisComplete || evaluation.bestMove < 0) {
+    return { correct: false, bestMove: -1, analysisComplete: false };
+  }
+  const best = evaluation.moveScores.find(candidate => candidate.move === evaluation.bestMove);
+  const played = evaluation.moveScores.find(candidate => candidate.move === answer);
   return {
     correct: evaluation.analysisComplete && evaluation.acceptableMoves?.includes(answer) || false,
     bestMove: evaluation.bestMove,
     score: evaluation.score,
     theme: evaluation.theme,
-    acceptableMoves: evaluation.acceptableMoves || []
+    acceptableMoves: evaluation.acceptableMoves || [],
+    analysisComplete: true,
+    searchDepth: evaluation.searchDepth,
+    played: played || null,
+    best: best || null
   };
 }
 

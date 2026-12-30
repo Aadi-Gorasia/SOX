@@ -44,52 +44,38 @@ function deriveState(sequence = []) {
   return { allBoards, boardWinners, activeBoard };
 }
 
-// --- OVERLAY COMPONENTS (Using percentages so they never misalign) ---
-const CellHighlight = ({ cellIndex, type }) => {
-  if (cellIndex === null || cellIndex === undefined) return null;
-  const macro = Math.floor(cellIndex / 9);
-  const micro = cellIndex % 9;
-  const left = (macro % 3) * 33.33 + (micro % 3) * 11.11;
-  const top = Math.floor(macro / 3) * 33.33 + Math.floor(micro / 3) * 11.11;
+const BOARD_NAMES = ['top-left', 'top-middle', 'top-right', 'middle-left', 'centre', 'middle-right', 'bottom-left', 'bottom-middle', 'bottom-right'];
+const moveLocation = move => `${BOARD_NAMES[Math.floor(move / 9)]} board · ${BOARD_NAMES[move % 9]} square`;
 
-  return (
-    <div 
-      className={`puzzle-cell-highlight highlight-${type}`} 
-      style={{ left: `${left}%`, top: `${top}%` }} 
-    />
-  );
-};
+function moveInsights(move, side) {
+  if (!move) return ['Detailed move analysis is unavailable for this position.'];
+  const opponent = side === 'X' ? 'O' : 'X';
+  const insights = [];
+  if (move.winsGame) insights.push('Completes a line of boards and wins the game immediately.');
+  else if (move.capturesSector) insights.push('Wins this small board.');
+  if (move.blocksMacroThreat) insights.push('Blocks an immediate threat to win the whole game.');
+  else if (move.createsMacroFork) insights.push('Creates multiple threats to complete a line of boards.');
+  if (!move.winsGame) {
+    insights.push(move.givesFreeChoice
+      ? `${opponent} can choose any open board next because the destination is closed.`
+      : `${opponent} must play in the ${BOARD_NAMES[move.destination]} board next.`);
+    if (move.allowsMacroWin) insights.push(`${opponent} can win the whole game on the next move.`);
+    else if (move.allowsSectorCapture) insights.push(`${opponent} can win a small board on the next move.`);
+    else insights.push(`${opponent} cannot win a small board on the next move.`);
+  }
+  return insights;
+}
 
-const ArrowOverlay = ({ startCell, targetMacro, type }) => {
-  if (startCell === null || targetMacro === null) return null;
-
-  const macro = Math.floor(startCell / 9);
-  const micro = startCell % 9;
-
-  // Center of the played micro-cell
-  const startX = (macro % 3) * 33.33 + (micro % 3) * 11.11 + 5.55;
-  const startY = Math.floor(macro / 3) * 33.33 + Math.floor(micro / 3) * 11.11 + 5.55;
-
-  // Center of the target macro-board
-  const endX = (targetMacro % 3) * 33.33 + 16.66;
-  const endY = Math.floor(targetMacro / 3) * 33.33 + 16.66;
-
-  return (
-    <svg className="puzzle-arrow-layer" viewBox="0 0 100 100">
-      <defs>
-        <marker id={`arrowhead-${type}`} markerWidth="6" markerHeight="6" refX="4" refY="3" orient="auto">
-          <polygon points="0 0, 6 3, 0 6" className={`arrow-head ${type}`} />
-        </marker>
-      </defs>
-      <path
-        d={`M ${startX} ${startY} L ${endX} ${endY}`}
-        fill="none"
-        className={`arrow-path ${type}`}
-        markerEnd={`url(#arrowhead-${type})`}
-      />
-    </svg>
-  );
-};
+function comparisonInsight(played, best) {
+  if (!played || !best) return null;
+  if (best.winsGame && !played.winsGame) return 'The engine move wins the game immediately; your move does not.';
+  if (played.allowsMacroWin && !best.allowsMacroWin) return 'Your move allows an immediate game-winning reply; the engine move does not.';
+  if (best.blocksMacroThreat && !played.blocksMacroThreat) return 'The engine move blocks an immediate game-winning threat.';
+  if (best.capturesSector && !played.capturesSector) return 'The engine move wins a small board immediately; your move does not.';
+  if (played.allowsSectorCapture && !best.allowsSectorCapture) return 'Your move allows an immediate board capture; the engine move avoids it.';
+  if (played.givesFreeChoice && !best.givesFreeChoice) return 'Your move gives your opponent a free choice of board; the engine move keeps them directed.';
+  return 'The engine prefers its move after searching future replies. The difference is not explained by an immediate win or capture.';
+}
 
 export default function PuzzlePage() {
   const { gameId } = useParams();
@@ -108,6 +94,7 @@ export default function PuzzlePage() {
   const [result, setResult] = useState(null); 
   const [hoveredCell, setHoveredCell] = useState(null);
   const [optimisticSeq, setOptimisticSeq] = useState([]);
+  const [comparison, setComparison] = useState('best');
   const [mode, setMode] = useState(gameId ? 'review' : 'rated');
 
   const loadPuzzle = useCallback(async () => {
@@ -115,6 +102,7 @@ export default function PuzzlePage() {
     setError('');
     setResult(null);
     setHoveredCell(null);
+    setComparison('best');
     try {
       const url = gameId ? `${API_BASE}/api/games/${gameId}/puzzles` : mode === 'daily' ? `${API_BASE}/api/games/puzzle/daily` : `${API_BASE}/api/games/puzzle/infinite-generate`;
       const res = await fetch(url, { headers: { 'x-auth-token': token } });
@@ -145,6 +133,7 @@ export default function PuzzlePage() {
     const moveIdx = m * 9 + c;
     const current = puzzles[index];
     setStatus('submitting');
+    setError('');
     setOptimisticSeq([...current.position, moveIdx]);
 
     try {
@@ -159,6 +148,7 @@ export default function PuzzlePage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.msg || 'Unable to check this move.');
       setResult({ ...data, bestMove: data.bestMove, selected: moveIdx });
+      setComparison(data.correct ? 'played' : 'best');
       setAttemptCount(count => count + 1);
       if (data.correct) setSolvedCount(count => count + 1);
       if (typeof data.newRating === 'number') setUserRating(data.newRating);
@@ -170,8 +160,15 @@ export default function PuzzlePage() {
     }
   };
 
-  const { allBoards, boardWinners, activeBoard } = useMemo(() => deriveState(optimisticSeq), [optimisticSeq]);
   const puzzle = puzzles[index];
+  const displayMove = result ? (comparison === 'played' ? result.selected : result.bestMove) : null;
+  const displaySequence = result && Number.isInteger(displayMove) && displayMove >= 0 ? [...puzzle.position, displayMove] : optimisticSeq;
+  const { allBoards, boardWinners, activeBoard } = useMemo(() => deriveState(displaySequence), [displaySequence]);
+  const mover = puzzle?.position.length % 2 === 0 ? 'X' : 'O';
+  const preview = !result && hoveredCell !== null && puzzle ? deriveState([...puzzle.position, hoveredCell]) : null;
+  const previewWinsGame = preview && WIN_LINES.some(line => line.every(i => preview.boardWinners[i] === mover));
+  const previewDestination = preview?.activeBoard;
+  const chosenAnalysis = result && (comparison === 'played' ? result.played : result.best);
   const isX = puzzle?.position.length % 2 === 0;
   const showRatingChange = !gameId && mode === 'rated' && typeof result?.delta === 'number';
 
@@ -235,21 +232,6 @@ export default function PuzzlePage() {
         <div className="pz-board-column">
           <div className="pz-board-wrapper">
             
-            {/* Native Highlight Boxes */}
-            {result && !result.correct && (
-              <>
-                <CellHighlight cellIndex={result.selected} type="incorrect" />
-                <CellHighlight cellIndex={result.bestMove} type="correct" />
-                {/* Arrow explaining why the correct move is good */}
-                <ArrowOverlay startCell={result.bestMove} targetMacro={result.bestMove % 9} type="correct" />
-              </>
-            )}
-
-            {/* Hover Arrow Hint (Only shows before clicking) */}
-            {!result && hoveredCell !== null && (
-              <ArrowOverlay startCell={hoveredCell} targetMacro={hoveredCell % 9} type="hover" />
-            )}
-
             {puzzle && (
               <SuperBoard
                 allBoards={allBoards}
@@ -257,10 +239,14 @@ export default function PuzzlePage() {
                 activeBoard={activeBoard}
                 isMyTurn={!result && status === 'ready'}
                 onPlay={handleMove}
-                onHoverCell={(m, c) => setHoveredCell(m === null ? null : m * 9 + c)}
+                onHoverCell={(m, c) => setHoveredCell(m === null || result || allBoards[m][c] || boardWinners[m] || (activeBoard !== null && activeBoard !== m) ? null : m * 9 + c)}
+                highlightedMove={displayMove}
+                destinationBoard={result ? (chosenAnalysis?.winsGame ? null : chosenAnalysis?.destination) : (previewWinsGame ? null : previewDestination)}
+                statusText={result ? (comparison === 'played' ? 'Your move' : 'Engine move') : undefined}
               />
             )}
           </div>
+          <div className="pz-board-caption" aria-live="polite">{result ? (chosenAnalysis?.winsGame ? 'Highlighted square shows the winning move.' : 'Highlighted square shows the move · outlined board is the next destination') : hoveredCell !== null ? (previewWinsGame ? 'This move wins the game.' : previewDestination === null ? 'This move gives your opponent a free choice of open boards.' : `This move sends your opponent to the ${BOARD_NAMES[previewDestination]} board.`) : 'Select an open square in a highlighted board.'}</div>
         </div>
 
         {/* RIGHT COLUMN: Feedback & Controls */}
@@ -273,7 +259,7 @@ export default function PuzzlePage() {
                 <span>{puzzle?.difficulty || 'Training'}</span>
                 <span>{puzzle?.theme || 'Tactical position'}</span>
               </div>
-              <p className="pz-mode-copy">{mode==='rated'?'Rating changes after every attempt.':mode==='practice'?'Take your time — use the board arrows to explore the consequence.':'One focused position to sharpen your board routing.'}</p>
+              <p className="pz-mode-copy">{mode==='rated'?'Rating changes after every attempt.':mode==='practice'?'Take your time and consider where each move sends your opponent.':'One focused position to sharpen your board routing.'}</p>
               {!gameId && (
                 <p className="pz-level-note">
                   Difficulty matched to your competitive Elo of {competitiveRating}.
@@ -287,7 +273,7 @@ export default function PuzzlePage() {
 
               <div className="pz-hint-box">
                 <Info size={16} />
-                <span>Find the strongest legal move. Hover to see which sector each square sends your opponent to.</span>
+                <span>Choose a square to make your move. On desktop, hover over a square to preview the destination.</span>
               </div>
               {error && <p className="pz-inline-error" role="alert">{error}</p>}
               <div className="pz-session-stats">
@@ -303,11 +289,22 @@ export default function PuzzlePage() {
                 <h2>{result.correct ? 'Correct!' : 'Inaccurate'}</h2>
               </div>
               
-              <p className="pz-text-muted mb-4">
-                {result.correct 
-                  ? "You found one of the engine's highest-scoring legal moves."
-                  : "The engine's top move is marked in green. Compare how it controls the next sector."}
+              <p className="pz-text-muted pz-result-intro">
+                {result.correct ? 'A top move in the engine’s completed search.' : 'Compare your move with the engine’s choice and see what each one allows.'}
               </p>
+              {!result.correct && result.played && result.best && <p className="pz-comparison-summary">{comparisonInsight(result.played, result.best)}</p>}
+              {!result.correct && Number.isInteger(result.bestMove) && result.bestMove >= 0 && (
+                <div className="pz-compare" role="group" aria-label="Compare moves">
+                  <button type="button" className={comparison === 'played' ? 'active' : ''} aria-pressed={comparison === 'played'} onClick={() => setComparison('played')}>Your move</button>
+                  <button type="button" className={comparison === 'best' ? 'active' : ''} aria-pressed={comparison === 'best'} onClick={() => setComparison('best')}>Engine move</button>
+                </div>
+              )}
+              <div className="pz-insight" aria-live="polite">
+                <span className="pz-eyebrow">{comparison === 'played' ? 'YOUR MOVE' : 'ENGINE MOVE'}</span>
+                <h3>{Number.isInteger(displayMove) && displayMove >= 0 ? moveLocation(displayMove) : 'Move analysis'}</h3>
+                <ul>{moveInsights(chosenAnalysis, mover).map(insight => <li key={insight}>{insight}</li>)}</ul>
+                {result.searchDepth > 0 && <p className="pz-search-note">Engine preference based on a search of {result.searchDepth} {result.searchDepth === 1 ? 'move' : 'moves'} deep. A quiet position may depend on later play.</p>}
+              </div>
 
               {showRatingChange && mode === 'rated' ? (
                 <div className="pz-stat-row">
