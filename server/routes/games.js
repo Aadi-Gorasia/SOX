@@ -8,14 +8,14 @@ const DailyPuzzle = require('../models/DailyPuzzle');
 const ReviewUsage = require('../models/ReviewUsage');
 const EngineJob = require('../models/EngineJob');
 const { engineLimiter } = require('../middleware/rateLimits');
+const { getPreparedPuzzle, queuePuzzleRefill } = require('../services/preparedPuzzles');
 const {
   ENGINE_VERSION,
   annotateGame,
   buildReviewSummary,
   generatePuzzlesFromAnnotations,
   checkPuzzleAnswer,
-  getBestMove,
-  generateAdaptivePuzzle
+  getBestMove
 } = require('../services/engineService');
 
 // =============================================================================
@@ -65,7 +65,8 @@ router.get('/puzzle/infinite-generate', authMiddleware, engineLimiter, async (re
     const user = await User.findById(req.user.id);
     if (!user) return res.status(404).json({ msg: 'User not found' });
     const competitiveRating = user.elo || 1200;
-    const puzzle = await generateAdaptivePuzzle(competitiveRating);
+    const puzzle = getPreparedPuzzle(competitiveRating);
+    queuePuzzleRefill(competitiveRating);
 
     res.json({
       difficulty: puzzle.difficulty,
@@ -88,7 +89,7 @@ router.get('/puzzle/daily', authMiddleware, engineLimiter, async (req, res) => {
     const date = new Date().toISOString().slice(0, 10);
     let daily = await DailyPuzzle.findOne({ date, ratingBand }).lean();
     if (!daily) {
-      const puzzle = await generateAdaptivePuzzle(ratingBand);
+      const puzzle = getPreparedPuzzle(ratingBand, date);
       try { daily = await DailyPuzzle.create({ date, ratingBand, puzzle }); }
       catch (error) {
         if (error.code !== 11000) throw error;

@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import SoxBrand from './SoxBrand';
 import './Navbar.css';
 
 export default function Navbar() {
@@ -16,7 +17,7 @@ export default function Navbar() {
   }, []);
   return <header className="glass-nav-container">
     <div className="glass-nav-inner">
-      <div className="nav-logo"><Link aria-label="SOX home" to={isAuthenticated ? '/dashboard' : '/'}>SOX<span className="nav-wordmark-caption">Ultimate tic-tac-toe</span></Link></div>
+      <div className="nav-logo"><Link aria-label="SOX home" to={isAuthenticated ? '/dashboard' : '/'}><SoxBrand /><span className="nav-wordmark-caption">Ultimate tic-tac-toe</span></Link></div>
       <button className="nav-menu-toggle" aria-expanded={open} aria-controls="primary-navigation" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Menu'}</button>
       <nav id="primary-navigation" aria-label="Main navigation" className={`nav-links-group ${open ? 'is-open' : ''}`}>
         {isAuthenticated && user ? <>

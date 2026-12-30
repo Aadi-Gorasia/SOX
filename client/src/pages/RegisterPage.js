@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import axios from 'axios';
 import InteractiveBG from '../components/InteractiveBG';
+import { SoxMark } from '../components/SoxBrand';
 import './AuthPage.css';
 
 const API_BASE = process.env.REACT_APP_API_URL || '';
@@ -41,11 +42,7 @@ const RegisterPage = () => {
         <div className="auth-wrap" style={{ textAlign: 'center' }}>
 
           <div className="auth-brand">
-            <div className="auth-logo-grid">
-              {Array.from({ length: 9 }).map((_, i) => (
-                <div key={i} className={`auth-logo-cell ${i === 4 ? 'auth-logo-cell--accent' : ''}`} />
-              ))}
-            </div>
+            <SoxMark />
           </div>
 
           <header className="auth-header" style={{ marginBottom: '1.5rem' }}>

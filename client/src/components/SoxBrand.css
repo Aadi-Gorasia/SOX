@@ -1,0 +1,4 @@
+.sox-brand { display: inline-flex; align-items: center; gap: 8px; color: inherit; white-space: nowrap; }
+.sox-mark { display: block; width: 29px; height: 29px; flex: 0 0 auto; color: inherit; }
+.sox-brand-word { font-family: 'Bodoni Moda', 'Bodoni 72', 'Didot', Georgia, serif; font-weight: 700; font-size: 23px; line-height: 1; letter-spacing: -.055em; }
+@media (max-width: 600px) { .sox-mark { width: 26px; height: 26px; } .sox-brand-word { font-size: 21px; } }

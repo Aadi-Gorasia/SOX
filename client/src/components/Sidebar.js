@@ -2,6 +2,7 @@
 import React, { useContext } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import SoxBrand from './SoxBrand';
 import './Sidebar.css';
 
 const Sidebar = () => {
@@ -23,8 +24,7 @@ const Sidebar = () => {
     <nav className="main-nav">
       <header className="nav-header">
         <div className="nav-brand">
-          <span className="brand-dot" />
-          <NavLink to="/" className="brand-text">SOX •<br></br>Think Harder</NavLink>
+          <NavLink to="/" className="brand-text" aria-label="SOX home"><SoxBrand /></NavLink>
         </div>
       </header>
 
