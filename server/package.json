@@ -10,7 +10,7 @@
     "test:soak": "node scripts/soak.js"
   },
   "overrides": {
-    "ws": "8.23.1"
+    "ws": "8.23.4"
   },
   "keywords": [],
   "author": "",
@@ -25,7 +25,7 @@
     "express-rate-limit": "^8.7.5",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^9.13.3",
+    "mongoose": "^9.14.2",
     "socket.io": "^4.7.5",
     "zod": "^4.6.7"
   },
